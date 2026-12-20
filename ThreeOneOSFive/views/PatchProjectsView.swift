@@ -152,6 +152,13 @@ struct PatchProjectsView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
+                .alert(item: $store.alert) { alert in
+                    Alert(
+                        title: Text(language.text(alert.titleKey)),
+                        message: Text(alert.message(language: language)),
+                        dismissButton: .default(Text(language.text("common.ok")))
+                    )
+                }
             }
             .navigationTitle(language.text("tab.installed"))
             .navigationBarTitleDisplayMode(.inline)
