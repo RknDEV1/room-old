@@ -1,0 +1,101 @@
+workflows:
+  roominject-signed-ipa:
+    name: RoomInject - IPA assinada (Ad Hoc)
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    environment:
+      ios_signing:
+        distribution_type: ad_hoc
+        bundle_identifier: com.apple.mobile.MobileHouseArrest
+      groups:
+        - roominject_signing
+      vars:
+        XCODE_PROJECT: ThreeOneOSFive.xcodeproj
+        XCODE_TARGET: "3105"
+      xcode: latest
+    scripts:
+      - name: Preparar App Group e entitlements
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+
+          if [[ -z "${APP_GROUP_ID:-}" ]]; then
+            echo "ERRO: configure APP_GROUP_ID no grupo de ambiente roominject_signing do Codemagic."
+            exit 1
+          fi
+          if [[ ! "$APP_GROUP_ID" =~ ^group\.[A-Za-z0-9.-]+$ ]]; then
+            echo "ERRO: APP_GROUP_ID deve ser um identificador group.* válido."
+            exit 1
+          fi
+
+          APP_DIR="ThreeOneOSFive"
+          PROJECT_FILE="$XCODE_PROJECT/project.pbxproj"
+          ENTITLEMENTS_FILE="$APP_DIR/RoomInject.entitlements"
+
+          cp "$APP_DIR/RoomInject.entitlements.example" "$ENTITLEMENTS_FILE"
+          /usr/libexec/PlistBuddy \
+            -c "Set :com.apple.security.application-groups:0 $APP_GROUP_ID" \
+            "$ENTITLEMENTS_FILE"
+          /usr/libexec/PlistBuddy \
+            -c "Set :RoomInjectWorseQueryAppGroupIdentifier $APP_GROUP_ID" \
+            "$APP_DIR/Info.plist"
+
+          python3 - "$PROJECT_FILE" <<'PY'
+          from pathlib import Path
+          import sys
+
+          project = Path(sys.argv[1])
+          contents = project.read_text()
+          old = 'CODE_SIGN_ENTITLEMENTS = "";'
+          new = 'CODE_SIGN_ENTITLEMENTS = "ThreeOneOSFive/RoomInject.entitlements";'
+          count = contents.count(old)
+          if count != 2:
+              raise SystemExit(f"Esperava 2 configurações vazias de CODE_SIGN_ENTITLEMENTS; encontrei {count}.")
+          project.write_text(contents.replace(old, new))
+          PY
+
+          echo "App Group configurado para esta build: $APP_GROUP_ID"
+
+      - name: Aplicar certificado e perfil de provisionamento
+        script: xcode-project use-profiles
+
+      - name: Compilar e exportar IPA assinada
+        script: |
+          set -euo pipefail
+          xcode-project build-ipa \
+            --project "$CM_BUILD_DIR/$XCODE_PROJECT" \
+            --target "$XCODE_TARGET" \
+            --config Release \
+            --ipa-directory "$CM_BUILD_DIR/build/ios/ipa"
+
+      - name: Verificar IPA e entitlement assinado
+        script: |
+          set -euo pipefail
+          IPA_PATH="$(find "$CM_BUILD_DIR/build/ios/ipa" -maxdepth 1 -type f -name '*.ipa' -print -quit)"
+          if [[ -z "$IPA_PATH" ]]; then
+            echo "ERRO: nenhuma IPA foi exportada."
+            exit 1
+          fi
+
+          VERIFY_DIR="$(mktemp -d)"
+          trap 'rm -rf "$VERIFY_DIR"' EXIT
+          ditto -x -k "$IPA_PATH" "$VERIFY_DIR"
+          APP_PATH="$VERIFY_DIR/Payload/3105.app"
+          test -d "$APP_PATH"
+          codesign --verify --deep --strict "$APP_PATH"
+
+          SIGNED_ENTITLEMENTS="$VERIFY_DIR/signed-entitlements.plist"
+          codesign -d --entitlements :- "$APP_PATH" > "$SIGNED_ENTITLEMENTS" 2>/dev/null
+          SIGNED_GROUP="$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' "$SIGNED_ENTITLEMENTS")"
+          INFO_GROUP="$(/usr/libexec/PlistBuddy -c 'Print :RoomInjectWorseQueryAppGroupIdentifier' "$APP_PATH/Info.plist")"
+          if [[ "$SIGNED_GROUP" != "$APP_GROUP_ID" || "$INFO_GROUP" != "$APP_GROUP_ID" ]]; then
+            echo "ERRO: App Group da IPA não corresponde ao APP_GROUP_ID configurado."
+            echo "Entitlement assinado: $SIGNED_GROUP"
+            echo "Info.plist: $INFO_GROUP"
+            exit 1
+          fi
+          echo "IPA assinada e App Group verificado: $SIGNED_GROUP"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/xcarchive/*.xcarchive
+      - /tmp/xcodebuild_logs/*.log

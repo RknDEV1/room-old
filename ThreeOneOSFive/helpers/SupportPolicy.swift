@@ -51,6 +51,20 @@ enum ExploitSupportPolicy {
         return major == 26 && minor == 0 && patch >= 0
     }
 
+    static func isWorseQueryCandidate(
+        major: Int,
+        minor: Int,
+        patch: Int,
+        build: String
+    ) -> Bool {
+        guard minor >= 0, patch >= 0 else { return false }
+        if major == 26 {
+            return minor < 7 || (minor == 7 && patch <= 2)
+        }
+        return major == 27 && minor == 2 && patch == 0 &&
+            isExperimental(major: major, minor: minor, patch: patch, build: build)
+    }
+
     static func isExperimental(major: Int, minor: Int, patch: Int, build: String) -> Bool {
         major == 27 && experimentalIOS27Builds.contains {
             $0.minor == minor && $0.patch == patch && $0.build == build
@@ -64,7 +78,13 @@ enum ExploitSupportPolicy {
 
         if major == 26 {
             guard minor >= 0, patch >= 0 else { return false }
-            return minor < 6 || (minor == 6 && patch <= 1)
+            if minor < 6 || (minor == 6 && patch <= 1) { return true }
+            return isWorseQueryCandidate(
+                major: major,
+                minor: minor,
+                patch: patch,
+                build: build
+            ) && ContainerStore.worseQueryAppGroupIdentifier != nil
         }
 
         if major == 27, minor == 0, patch == 0 {

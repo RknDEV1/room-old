@@ -70,6 +70,27 @@ enum ContainerStore {
     private static var shouldUseBadQuery: Bool {
         ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26
     }
+    static var worseQueryAppGroupIdentifier: String? {
+        guard let rawIdentifier = Bundle.main.object(
+            forInfoDictionaryKey: "RoomInjectWorseQueryAppGroupIdentifier"
+        ) as? String else { return nil }
+        let identifier = rawIdentifier.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard identifier.hasPrefix("group."), identifier.count > "group.".count,
+              FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: identifier
+              ) != nil else { return nil }
+        return identifier
+    }
+    private static var shouldUseWorseQuery: Bool {
+        let version = AppInfo.versionTuple
+        guard ExploitSupportPolicy.isWorseQueryCandidate(
+            major: version.major,
+            minor: version.minor,
+            patch: version.patch,
+            build: AppInfo.osBuild
+        ) else { return false }
+        return worseQueryAppGroupIdentifier != nil
+    }
     private static let applicationBundleRoots: [(path: String, nested: Bool)] = [
         ("/var/containers/Bundle/Application", true),
         ("/Applications", false),
@@ -298,7 +319,7 @@ enum ContainerStore {
     ) -> [ApplicationBundleMetadata] {
         let handle = grantContainerAccess(rootPath)
         defer {
-            if handle >= 0 { bad_query_release(handle) }
+            if handle >= 0 { releaseContainerAccess(handle) }
         }
 
         let fileManager = FileManager.default
@@ -404,7 +425,7 @@ enum ContainerStore {
                 }
             }
             defer {
-                if handle >= 0 { bad_query_release(handle) }
+                if handle >= 0 { releaseContainerAccess(handle) }
             }
 
             let names = (try? FileManager.default.contentsOfDirectory(atPath: cachePath)) ?? []
@@ -475,7 +496,7 @@ enum ContainerStore {
 
         let handle = grantContainerAccess(path)
         if handle >= 0 {
-            defer { bad_query_release(handle) }
+            defer { releaseContainerAccess(handle) }
             if let names = try? FileManager.default.contentsOfDirectory(atPath: path), !names.isEmpty {
                 return names.map { (path as NSString).appendingPathComponent($0) }
             }
@@ -525,8 +546,33 @@ enum ContainerStore {
     static func grantContainerAccess(_ containerPath: String) -> Int64 {
         guard shouldUseBadQuery else { return -1 }
         let clean = containerPath.hasSuffix("/") ? String(containerPath.dropLast()) : containerPath
+
+        if shouldUseWorseQuery, let group = worseQueryAppGroupIdentifier {
+            let version = AppInfo.versionTuple
+            let isSharedAppGroupTarget = clean.contains("/var/mobile/Containers/Shared/AppGroup/")
+            let handle = worse_query(
+                clean as NSString,
+                group as NSString,
+                version.major == 26 && isSharedAppGroupTarget,
+                false
+            )
+            if handle >= 0 {
+                log("access: worse_query granted \(clean)")
+                return handle
+            }
+            log("access: worse_query failed \(clean) -> \(handle); falling back to bad_query")
+        }
+
         var pathC = clean.utf8CString.map { Int8($0) }
-        return bad_query(&pathC, true, nil, false)
+        let handle = bad_query(&pathC, true, nil, false)
+        if handle >= 0 { log("access: bad_query granted \(clean)") }
+        return handle
+    }
+
+    static func releaseContainerAccess(_ handle: Int64) {
+        guard handle >= 0 else { return }
+        // Both backends consume the same sandbox-extension handle type.
+        worse_query_release(handle)
     }
 
     static func containersFromFilesystem() -> [InstalledApp] {
@@ -585,7 +631,7 @@ enum ContainerStore {
 
         let handle = grantContainerAccess(fallback.containerPath)
         defer {
-            if handle >= 0 { bad_query_release(handle) }
+            if handle >= 0 { releaseContainerAccess(handle) }
         }
 
         let libraryPath = (fallback.containerPath as NSString).appendingPathComponent("Library")

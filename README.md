@@ -69,13 +69,15 @@ Compared with 1.1.1, version 2.0 turns 3105 from a collection of separate tools 
 | --- | --- |
 | iOS 17 | 17.0 through 17.7 (kernel exploit) |
 | iOS 18 | 18.0 through 18.7.1 (kernel exploit) |
-| iOS 26 | 26.0 through 26.6.1 |
+| iOS 26 | 26.0 through 26.6.1 (`bad_query`; existing project range) |
 | iOS 27 Developer Beta 1 | `24A5355q` |
 | iOS 27 Developer Beta 2 | `24A5370h` |
 | iOS 27 Developer Beta 3 / Public Beta 1 | `24A5380h` |
 | iOS 27 Developer Beta 4 / Public Beta 2 | `24A5390f` |
 
-**Experimental patch candidate (not verified):** iOS 27.2 build `24B119`. This exact build is enabled to validate MHA-C2 container access and patch Apply/Restore on a physical device; do not treat it as verified compatibility until that test passes.
+**Optional `worse_query` backend (not verified by RoomInject):** upstream declares iOS 26.0–26.7.2 and iOS 27.2. RoomInject tries it first only when a registered App Group is configured and authorized by the app's signed entitlements; `bad_query` remains the fallback. iOS 26.6.2–26.7.2 are candidates only with that App Group and are not included in the verified range. The signing certificate alone does not provide the App Group entitlement. See [the integration notes](docs/worse-query-integration.md).
+
+**Experimental patch candidate (not verified):** iOS 27.2 build `24B119`. This exact build is enabled to validate MHA-C2 container access and patch Apply/Restore on a physical device; with an authorized App Group, the optional `worse_query` backend is tried first. Do not treat it as verified compatibility until Apply/Restore is tested on a physical device.
 
 Unlisted iOS 27 builds remain unsupported rather than assumed compatible. The native kernel-exploit offsets are currently limited to iOS 17–18 and iOS 26.0.x; the app does not run that exploit on later builds. The iOS 17–18 kernel exploit is opt-in (manual button) because a failed exploit attempt may restart the app.
 

@@ -84,6 +84,10 @@ enum DevicePatchService {
         operation: ([String: URL]) throws -> T
     ) throws -> T {
         var roots: [String: URL] = [:]
+        var accessHandles: [Int64] = []
+        defer {
+            accessHandles.forEach(ContainerStore.releaseContainerAccess)
+        }
 
         for bundleID in bundleIDs {
             guard let path = ContainerStore.resolveAppContainerPath(bundleID: bundleID),
@@ -91,6 +95,16 @@ enum DevicePatchService {
                 throw PatchPackageError.targetAppUnavailable(bundleID)
             }
             roots[bundleID] = PatchPathValidator.canonicalFileURL(URL(fileURLWithPath: path, isDirectory: true))
+            if AppInfo.versionTuple.major >= 26 {
+                let handle = ContainerStore.grantContainerAccess(path)
+                if handle >= 0 {
+                    accessHandles.append(handle)
+                } else {
+                    // MHA-C2 has already resolved/activated this container; keep
+                    // that existing route if both optional grant backends fail.
+                    log("patch: additional container grant unavailable for \(bundleID) -> \(handle); continuing with MHA-C2")
+                }
+            }
         }
         return try operation(roots)
     }
