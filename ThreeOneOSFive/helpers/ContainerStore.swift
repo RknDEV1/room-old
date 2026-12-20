@@ -551,8 +551,8 @@ enum ContainerStore {
             let version = AppInfo.versionTuple
             let isSharedAppGroupTarget = clean.contains("/var/mobile/Containers/Shared/AppGroup/")
             let handle = worse_query(
-                clean as NSString,
-                group as NSString,
+                clean,
+                group,
                 version.major == 26 && isSharedAppGroupTarget,
                 false
             )
