@@ -13,7 +13,7 @@ workflows:
         script: |
           set -euo pipefail
           cd "$CM_BUILD_DIR"
-          DERIVED_DATA="$CM_BUILD_DIR/build/RoomInjectDerivedData"
+          BUILD_ROOT="$CM_BUILD_DIR/build/RoomInjectBuild"
           LOG_PATH="/tmp/RoomInject-xcodebuild-unsigned.log"
 
           xcodebuild \
@@ -21,20 +21,21 @@ workflows:
             -target "$XCODE_TARGET" \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath "$DERIVED_DATA" \
+            SYMROOT="$BUILD_ROOT/Products" \
+            OBJROOT="$BUILD_ROOT/Intermediates" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build 2>&1 | tee "$LOG_PATH"
 
-          APP_PATH="$DERIVED_DATA/Build/Products/Release-iphoneos/3105.app"
+          APP_PATH="$BUILD_ROOT/Products/Release-iphoneos/3105.app"
           test -d "$APP_PATH"
           echo "App compilado sem assinatura: $APP_PATH"
 
       - name: Empacotar IPA unsigned
         script: |
           set -euo pipefail
-          APP_PATH="$CM_BUILD_DIR/build/RoomInjectDerivedData/Build/Products/Release-iphoneos/3105.app"
+          APP_PATH="$CM_BUILD_DIR/build/RoomInjectBuild/Products/Release-iphoneos/3105.app"
           PACKAGE_DIR="$CM_BUILD_DIR/build/ios/unsigned"
           IPA_PATH="$PACKAGE_DIR/RoomInject-unsigned.ipa"
           test -d "$APP_PATH"
