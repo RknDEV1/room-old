@@ -35,11 +35,12 @@
 "onboarding.welcome_message" = "Ứng dụng được phát triển bởi YangJiii";
 "onboarding.welcome_badge" = "Định danh chính thức 3105";
 "onboarding.versions_title" = "Phiên bản iOS được hỗ trợ";
-"onboarding.versions_subtitle" = "3105 đã được xác minh trên các khoảng bên dưới. Build ngoài phạm vi sẽ bị chặn.";
+"onboarding.versions_subtitle" = "3105 đã được xác minh trên các khoảng bên dưới. iOS 27.2 được liệt kê riêng dưới dạng bản thử nghiệm thực nghiệm.";
 "onboarding.versions_footer" = "Thiết bị này: iOS %@ (%@)";
 "onboarding.beta" = "Beta";
 "onboarding.developer_beta" = "Beta nhà phát triển %@";
 "onboarding.public_beta" = "Beta công khai %@";
+"onboarding.experimental" = "Thử nghiệm · chưa xác minh";
 "onboarding.install_title" = "Yêu cầu chứng chỉ";
 "onboarding.install_message" = "3105 cần phương thức ký được hỗ trợ để truy cập các tính năng của thiết bị.";
 "onboarding.install_ok" = "Hoạt động với chứng chỉ doanh nghiệp, bao gồm eSign và các bản cài enterprise tương tự.";
@@ -260,6 +261,9 @@
 "settings.compatibility" = "Tương thích";
 "settings.current_version" = "Phiên bản hiện tại";
 "settings.verified_versions" = "Phiên bản đã xác minh";
+"settings.experimental" = "Thử nghiệm";
+"settings.experimental_candidates" = "Bản thử nghiệm · chưa xác minh";
+"settings.experimental_build" = "Bản thử nghiệm · build %@";
 "settings.beta_build" = "Beta %lld · %@";
 "settings.developer_beta_build" = "Developer Beta %lld · %@";
 "settings.developer_public_beta_build" = "Developer Beta %lld / Public Beta %lld · %@";

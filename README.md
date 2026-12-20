@@ -75,7 +75,9 @@ Compared with 1.1.1, version 2.0 turns 3105 from a collection of separate tools 
 | iOS 27 Developer Beta 3 / Public Beta 1 | `24A5380h` |
 | iOS 27 Developer Beta 4 / Public Beta 2 | `24A5390f` |
 
-Unlisted iOS 27 builds are marked unsupported rather than assumed compatible. The iOS 17–18 kernel exploit is opt-in (manual button) because a failed exploit attempt may restart the app.
+**Experimental patch candidate (not verified):** iOS 27.2 build `24B119`. This exact build is enabled to validate MHA-C2 container access and patch Apply/Restore on a physical device; do not treat it as verified compatibility until that test passes.
+
+Unlisted iOS 27 builds remain unsupported rather than assumed compatible. The native kernel-exploit offsets are currently limited to iOS 17–18 and iOS 26.0.x; the app does not run that exploit on later builds. The iOS 17–18 kernel exploit is opt-in (manual button) because a failed exploit attempt may restart the app.
 
 ## Installation notes
 

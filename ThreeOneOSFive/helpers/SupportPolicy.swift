@@ -12,6 +12,13 @@ enum ExploitSupportPolicy {
         (4, 2, "24A5390f")
     ]
 
+    // This build is enabled only as an experimental MHA-C2 test candidate.
+    // It is not included in the verified compatibility claims until Apply/Restore
+    // has been exercised on a physical device.
+    static let experimentalIOS27Builds: [(minor: Int, patch: Int, build: String)] = [
+        (2, 0, "24B119")
+    ]
+
     static func iOS27BetaNumber(for build: String) -> Int? {
         verifiedIOS27Builds.first { $0.build == build }?.beta
     }
@@ -34,6 +41,22 @@ enum ExploitSupportPolicy {
         return false
     }
 
+    static func supportsNativeKernelExploit(major: Int, minor: Int, patch: Int) -> Bool {
+        if supportsKernelExploit(major: major, minor: minor, patch: patch) {
+            return true
+        }
+
+        // offsets_init() currently contains offsets only through iOS 26.0.x.
+        // Do not run it on 26.1+ or on iOS 27 builds.
+        return major == 26 && minor == 0 && patch >= 0
+    }
+
+    static func isExperimental(major: Int, minor: Int, patch: Int, build: String) -> Bool {
+        major == 27 && experimentalIOS27Builds.contains {
+            $0.minor == minor && $0.patch == patch && $0.build == build
+        }
+    }
+
     static func isSupported(major: Int, minor: Int, patch: Int, build: String) -> Bool {
         if supportsKernelExploit(major: major, minor: minor, patch: patch) {
             return true
@@ -44,7 +67,10 @@ enum ExploitSupportPolicy {
             return minor < 6 || (minor == 6 && patch <= 1)
         }
 
-        guard major == 27, minor == 0, patch == 0 else { return false }
-        return iOS27BetaNumber(for: build) != nil
+        if major == 27, minor == 0, patch == 0 {
+            return iOS27BetaNumber(for: build) != nil
+        }
+
+        return isExperimental(major: major, minor: minor, patch: patch, build: build)
     }
 }

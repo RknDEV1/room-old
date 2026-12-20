@@ -80,8 +80,8 @@ struct SettingsView: View {
                     HStack {
                         Text(language.text("settings.current_version"))
                         Spacer()
-                        Text(language.text(appState.isSupported ? "settings.supported" : "settings.unsupported"))
-                        .foregroundStyle(appState.isSupported ? Color.green : Color.red)
+                        Text(language.text(currentSupportStatusKey))
+                            .foregroundStyle(currentSupportStatusColor)
                     }
                     LabeledContent("iOS 17", value: ExploitSupportPolicy.verifiedIOS17Range)
                     LabeledContent("iOS 18", value: ExploitSupportPolicy.verifiedIOS18Range)
@@ -96,6 +96,20 @@ struct SettingsView: View {
                         }
                     }
                     .padding(.vertical, 2)
+                    if !ExploitSupportPolicy.experimentalIOS27Builds.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(language.text("settings.experimental_candidates"))
+                                .font(.body)
+                            ForEach(ExploitSupportPolicy.experimentalIOS27Builds, id: \.build) { candidate in
+                                LabeledContent(
+                                    "iOS 27.\(candidate.minor)",
+                                    value: language.text("settings.experimental_build", candidate.build)
+                                )
+                                .font(.caption.monospaced())
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
                 } header: {
                     Text(language.text("settings.verified_versions"))
                 } footer: {
@@ -159,6 +173,26 @@ struct SettingsView: View {
         Bundle.main.object(forInfoDictionaryKey: "AppReleaseDisplayVersion") as? String
             ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
             ?? "1.0"
+    }
+
+    private var currentBuildIsExperimental: Bool {
+        let version = AppInfo.versionTuple
+        return ExploitSupportPolicy.isExperimental(
+            major: version.major,
+            minor: version.minor,
+            patch: version.patch,
+            build: AppInfo.osBuild
+        )
+    }
+
+    private var currentSupportStatusKey: String {
+        if currentBuildIsExperimental { return "settings.experimental" }
+        return appState.isSupported ? "settings.supported" : "settings.unsupported"
+    }
+
+    private var currentSupportStatusColor: Color {
+        if currentBuildIsExperimental { return .orange }
+        return appState.isSupported ? .green : .red
     }
 
     private func versionLabel(

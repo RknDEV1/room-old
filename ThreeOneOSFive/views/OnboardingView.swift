@@ -253,6 +253,25 @@ struct OnboardingView: View {
                         .foregroundStyle(.secondary)
                         .padding(.leading, 24)
                     }
+                    ForEach(ExploitSupportPolicy.experimentalIOS27Builds, id: \.build) { candidate in
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .foregroundStyle(.orange)
+                                Text("iOS 27.\(candidate.minor)")
+                                    .fontWeight(.semibold)
+                                Spacer()
+                                Text(language.text("onboarding.experimental"))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.orange)
+                            }
+                            Text(candidate.build)
+                                .font(.caption.monospaced().weight(.medium))
+                                .foregroundStyle(.secondary)
+                                .padding(.leading, 24)
+                        }
+                        .font(.caption.weight(.medium))
+                    }
                 }
                 .padding(12)
                 .background(

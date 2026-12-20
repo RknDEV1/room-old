@@ -2,6 +2,13 @@
 
 All notable user-facing changes are documented in this file.
 
+## Unreleased
+
+### Compatibility
+
+- Add iOS 27.2 build `24B119` as an experimental, exact-build candidate for validating MHA-C2 patch access; it is not yet verified.
+- Keep the native kernel exploit within the versions covered by `offsets_init()` and do not invoke it on iOS 26.1 or later.
+
 ## [1.0.1] - 2026-08-15
 
 ### Added

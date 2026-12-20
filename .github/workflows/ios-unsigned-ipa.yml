@@ -1,0 +1,74 @@
+name: Build unsigned iOS IPA
+
+on:
+  push:
+    branches:
+      - feat/ios27.2-patch-candidate
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-unsigned-ipa:
+    name: Build unsigned iOS artifact
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Report Xcode version
+        run: xcodebuild -version
+
+      - name: Build device app without code signing
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ThreeOneOSFive.xcodeproj \
+            -target 3105 \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/RoomInjectDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee "$RUNNER_TEMP/RoomInject-xcodebuild.log"
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/RoomInjectDerivedData/Build/Products/Release-iphoneos/3105.app"
+          IPA_ROOT="$RUNNER_TEMP/RoomInject-unsigned"
+          test -d "$APP_PATH"
+          mkdir -p "$IPA_ROOT/Payload"
+          ditto "$APP_PATH" "$IPA_ROOT/Payload/3105.app"
+          (cd "$IPA_ROOT" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/RoomInject-unsigned.ipa" Payload)
+          /usr/bin/unzip -t "$GITHUB_WORKSPACE/RoomInject-unsigned.ipa"
+          cat > "$IPA_ROOT/BUILD-INFO.txt" <<EOF
+          RoomInject unsigned iOS build
+          Git ref: $GITHUB_REF
+          Commit: $GITHUB_SHA
+          Signing: disabled (CODE_SIGNING_ALLOWED=NO)
+          Compatibility status: iOS 27.2 candidate only; not device-verified
+          This IPA is not installable until it is signed using a compatible method.
+          EOF
+          cp "$GITHUB_WORKSPACE/RoomInject-unsigned.ipa" "$IPA_ROOT/RoomInject-unsigned.ipa"
+
+      - name: Upload IPA and build logs
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: roominject-ios-unsigned-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/RoomInject-unsigned/
+            ${{ runner.temp }}/RoomInject-xcodebuild.log
+          if-no-files-found: warn
+          retention-days: 7
