@@ -14,10 +14,6 @@
 "common.back" = "Quay lại";
 "common.finish" = "Hoàn thành";
 
-"update.title" = "Có bản cập nhật";
-"update.message" = "3105 %@ đã có trên GitHub.";
-"update.agree" = "Đồng ý";
-"update.dismiss" = "Không hiển thị lại";
 "patch.error.wrong_password" = "Sai mật khẩu.";
 
 "attribution.title" = "Giới thiệu 3105";
@@ -252,6 +248,18 @@
 
 "settings.title" = "Cài đặt";
 "settings.language" = "Ngôn ngữ";
+"appearance.theme_picker" = "Giao diện màu";
+"appearance.theme_footer" = "Chọn một trong bốn bảng màu cho toàn bộ ứng dụng. Lựa chọn được lưu trên thiết bị này.";
+"appearance.theme_black" = "Đen";
+"appearance.theme_gray" = "Xám";
+"appearance.theme_white" = "Trắng";
+"appearance.theme_pink" = "Hồng";
+"appearance.theme_cycle_hint" = "Chuyển sang màu tiếp theo theo thứ tự: đen, xám, trắng, hồng.";
+"appearance.theme_selected" = "Đã chuyển sang giao diện màu %@.";
+"appearance.banner_picker" = "Đổi biểu ngữ";
+"appearance.banner_cycle_hint" = "Hiển thị biểu ngữ tiếp theo theo thứ tự từ 01 đến 05 rồi quay lại 01.";
+"appearance.banner_selected" = "Đã chọn biểu ngữ %02lld.";
+"appearance.banner_accessibility" = "Biểu ngữ %02lld trên 05";
 "settings.ios_version" = "Phiên bản iOS";
 "settings.exploit_status" = "Trạng thái exploit";
 "settings.support" = "Hỗ trợ";

@@ -36,6 +36,8 @@ struct WallpaperLabView: View {
                 packagesSection
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(AppTheme.pageBackground)
             .navigationTitle(language.text("wallpaper.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
@@ -492,6 +494,8 @@ private struct WallpaperPackageDetailView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(AppTheme.pageBackground)
         .navigationTitle(package.displayName)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -731,6 +735,8 @@ struct WallpaperResetSettingsView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(AppTheme.pageBackground)
         .navigationTitle(language.text("wallpaper.reset"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

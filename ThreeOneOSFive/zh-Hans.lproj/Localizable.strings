@@ -14,10 +14,6 @@
 "common.back" = "返回";
 "common.finish" = "完成";
 
-"update.title" = "发现新版本";
-"update.message" = "GitHub 上已发布 3105 %@。";
-"update.agree" = "同意";
-"update.dismiss" = "不再显示";
 "patch.error.wrong_password" = "密码错误。";
 
 "attribution.title" = "关于 3105";
@@ -252,6 +248,18 @@
 
 "settings.title" = "设置";
 "settings.language" = "语言";
+"appearance.theme_picker" = "颜色主题";
+"appearance.theme_footer" = "为整个应用选择四种配色之一。选择将保存在此设备上。";
+"appearance.theme_black" = "黑色";
+"appearance.theme_gray" = "灰色";
+"appearance.theme_white" = "白色";
+"appearance.theme_pink" = "粉色";
+"appearance.theme_cycle_hint" = "按黑色、灰色、白色、粉色的顺序切换到下一个颜色主题。";
+"appearance.theme_selected" = "颜色主题已切换为%@。";
+"appearance.banner_picker" = "更换横幅";
+"appearance.banner_cycle_hint" = "按 01 到 05 的顺序显示下一个横幅，然后循环回到 01。";
+"appearance.banner_selected" = "已选择横幅 %02lld。";
+"appearance.banner_accessibility" = "横幅 %02lld，共 05 个";
 "settings.ios_version" = "iOS 版本";
 "settings.exploit_status" = "漏洞利用状态";
 "settings.support" = "支持";

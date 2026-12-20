@@ -1018,8 +1018,33 @@ struct AppUtilityToolbar: ToolbarContent {
     let language: AppLanguage
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
+    @Environment(\.cycleAppTheme) private var cycleAppTheme
+    @AppStorage(AppBannerSelection.storageKey)
+    private var selectedBannerIndex = AppBannerSelection.defaultIndex
+
+    private var normalizedBannerIndex: Int {
+        AppBannerSelection.normalizedIndex(selectedBannerIndex)
+    }
 
     var body: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button(action: cycleAppTheme) {
+                Image(systemName: "paintpalette.fill")
+                    .symbolRenderingMode(.hierarchical)
+            }
+            .accessibilityLabel(language.text("appearance.theme_picker"))
+            .accessibilityValue(language.text(AppColorTheme.selected.titleKey))
+            .accessibilityHint(language.text("appearance.theme_cycle_hint"))
+        }
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button(action: cycleBanner) {
+                Image(systemName: "photo.on.rectangle.angled")
+                    .symbolRenderingMode(.hierarchical)
+            }
+            .accessibilityLabel(language.text("appearance.banner_picker"))
+            .accessibilityValue(language.text("appearance.banner_accessibility", Int64(normalizedBannerIndex + 1)))
+            .accessibilityHint(language.text("appearance.banner_cycle_hint"))
+        }
         ToolbarItem(placement: .navigationBarTrailing) {
             Menu {
                 Button(action: onOpenSettings) {
@@ -1039,6 +1064,16 @@ struct AppUtilityToolbar: ToolbarContent {
             }
             .accessibilityLabel(language.text("accessibility.open_settings"))
         }
+    }
+
+    private func cycleBanner() {
+        let nextIndex = (normalizedBannerIndex + 1) % AppBannerSelection.resourceNames.count
+        UISelectionFeedbackGenerator().selectionChanged()
+        selectedBannerIndex = nextIndex
+        UIAccessibility.post(
+            notification: .announcement,
+            argument: language.text("appearance.banner_selected", Int64(nextIndex + 1))
+        )
     }
 }
 

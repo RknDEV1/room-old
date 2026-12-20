@@ -96,8 +96,12 @@ struct FilesTabStrip: View {
         .foregroundStyle(isSelected ? AppTheme.accent : Color.secondary)
         .background(
             isSelected ? AppTheme.accent.opacity(0.12) : Color.secondary.opacity(0.08),
-            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            in: RoundedRectangle(cornerRadius: 11, style: .continuous)
         )
+        .overlay {
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .strokeBorder(isSelected ? AppTheme.accent.opacity(0.24) : AppTheme.border, lineWidth: 0.7)
+        }
         .contextMenu {
             Button {
                 beginRename(tab)

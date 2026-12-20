@@ -4,11 +4,14 @@ import UIKit
 struct ContentView: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var patchDraftCoordinator: PatchDraftCoordinator
     @EnvironmentObject private var patchStore: PatchProjectStore
     @EnvironmentObject private var repositoryStore: PackageRepositoryStore
     @AppStorage(FeatureVisibility.developerModeStorageKey)
     private var developerModeEnabled = false
+    @AppStorage(AppColorTheme.storageKey)
+    private var themeRawValue = AppColorTheme.default.rawValue
     @State private var tabNavigation: AppTabNavigationState
     @State private var showSettings = false
     @State private var showLogs = false
@@ -49,7 +52,9 @@ struct ContentView: View {
                 compactLayout
             }
         }
+        .environment(\.cycleAppTheme, cycleAppTheme)
         .tint(AppTheme.accent)
+        .preferredColorScheme(selectedColorTheme.preferredColorScheme)
         .imageScale(.small)
         .onChange(of: patchDraftCoordinator.request?.id) { requestID in
             if requestID != nil { tabNavigation.select(AppSection.installed.rawValue) }
@@ -91,7 +96,7 @@ struct ContentView: View {
             List {
                 ForEach(featureVisibility.visibleSections) { section in
                     Button {
-                        withAnimation(.easeInOut(duration: 0.18)) {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
                             tabNavigation.select(section.rawValue)
                         }
                     } label: {
@@ -175,6 +180,10 @@ struct ContentView: View {
         FeatureVisibility(developerModeEnabled: developerModeActive)
     }
 
+    private var selectedColorTheme: AppColorTheme {
+        AppColorTheme(rawValue: themeRawValue) ?? .default
+    }
+
     private var developerModeActive: Bool {
 #if targetEnvironment(simulator)
         developerModeEnabled
@@ -198,6 +207,21 @@ struct ContentView: View {
 
     private func openLogs() {
         showLogs = true
+    }
+
+    private func cycleAppTheme() {
+        let nextTheme = selectedColorTheme.next
+        UISelectionFeedbackGenerator().selectionChanged()
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
+            themeRawValue = nextTheme.rawValue
+        }
+        UIAccessibility.post(
+            notification: .announcement,
+            argument: language.text(
+                "appearance.theme_selected",
+                language.text(nextTheme.titleKey)
+            )
+        )
     }
 }
 

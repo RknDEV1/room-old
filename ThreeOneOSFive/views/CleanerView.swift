@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CleanerView: View {
     @Environment(\.appLanguage) private var language
+    @Environment(\.cycleAppTheme) private var cycleAppTheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var records: [CleanerAppRecord] = []
     @State private var selectedBundleIDs = Set<String>()
@@ -73,6 +74,8 @@ struct CleanerView: View {
                 Divider()
                 cleanerList
                     .listStyle(.insetGrouped)
+                    .scrollContentBackground(.hidden)
+                    .background(AppTheme.pageBackground)
             }
             .navigationTitle(language.text("cleaner.title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -215,6 +218,15 @@ struct CleanerView: View {
             ToolbarItem(placement: .navigationBarLeading) {
                 refreshButton
             }
+        }
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button(action: cycleAppTheme) {
+                Image(systemName: "paintpalette.fill")
+                    .symbolRenderingMode(.hierarchical)
+            }
+            .accessibilityLabel(language.text("appearance.theme_picker"))
+            .accessibilityValue(language.text(AppColorTheme.selected.titleKey))
+            .accessibilityHint(language.text("appearance.theme_cycle_hint"))
         }
     }
 

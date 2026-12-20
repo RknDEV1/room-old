@@ -149,16 +149,16 @@ struct OnboardingView: View {
                         .padding(.horizontal, 16)
                         .frame(minHeight: 56)
                         .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(Color(uiColor: .secondarySystemBackground))
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .fill(AppTheme.cardBackground)
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .stroke(isSelected ? AppTheme.accent : Color.secondary.opacity(0.12), lineWidth: 1)
+                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                        .stroke(isSelected ? AppTheme.accent : AppTheme.border, lineWidth: isSelected ? 1.4 : 0.8)
                                 )
                         )
-                        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(AppPressableButtonStyle())
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                     .animation(motionAnimation, value: languageCode)
                 }
@@ -197,8 +197,8 @@ struct OnboardingView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .background(
-                    Color(uiColor: .secondarySystemBackground),
-                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    AppTheme.cardBackground,
+                    in: RoundedRectangle(cornerRadius: 15, style: .continuous)
                 )
         }
         .frame(maxWidth: .infinity, alignment: .top)
@@ -256,8 +256,8 @@ struct OnboardingView: View {
                 }
                 .padding(12)
                 .background(
-                    Color(uiColor: .secondarySystemBackground),
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    AppTheme.cardBackground,
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                 )
             }
 
@@ -293,8 +293,8 @@ struct OnboardingView: View {
             }
             .padding(14)
             .background(
-                Color(uiColor: .secondarySystemBackground),
-                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                AppTheme.cardBackground,
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
 
             Text(language.text("onboarding.install_footer"))
@@ -309,7 +309,7 @@ struct OnboardingView: View {
     private func featureIcon(systemName: String, color: Color) -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(uiColor: .secondarySystemBackground))
+                .fill(AppTheme.cardBackground)
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .stroke(color.opacity(0.3), lineWidth: 1)
@@ -348,7 +348,7 @@ struct OnboardingView: View {
         }
         .font(.subheadline)
         .padding(12)
-        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(AppTheme.cardBackground, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 
     private func installBullet(icon: String, text: String, color: Color) -> some View {

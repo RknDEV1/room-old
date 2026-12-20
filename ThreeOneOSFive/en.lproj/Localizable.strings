@@ -14,10 +14,6 @@
 "common.back" = "Back";
 "common.finish" = "Finish";
 
-"update.title" = "Update available";
-"update.message" = "3105 %@ is available on GitHub.";
-"update.agree" = "OK";
-"update.dismiss" = "Don't show again";
 "patch.error.wrong_password" = "Incorrect password.";
 
 "attribution.title" = "About 3105";
@@ -252,6 +248,18 @@
 
 "settings.title" = "Settings";
 "settings.language" = "Language";
+"appearance.theme_picker" = "Color theme";
+"appearance.theme_footer" = "Choose one of four palettes for the whole app. Your choice is saved on this device.";
+"appearance.theme_black" = "Black";
+"appearance.theme_gray" = "Gray";
+"appearance.theme_white" = "White";
+"appearance.theme_pink" = "Pink";
+"appearance.theme_cycle_hint" = "Changes to the next color theme in order: black, gray, white, pink.";
+"appearance.theme_selected" = "Color theme changed to %@.";
+"appearance.banner_picker" = "Change banner";
+"appearance.banner_cycle_hint" = "Shows the next banner in order, cycling through banners 01 to 05.";
+"appearance.banner_selected" = "Banner %02lld selected.";
+"appearance.banner_accessibility" = "Banner %02lld of 05";
 "settings.ios_version" = "iOS Version";
 "settings.exploit_status" = "Exploit Status";
 "settings.support" = "Support";

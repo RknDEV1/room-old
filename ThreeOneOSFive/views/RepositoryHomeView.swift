@@ -4,6 +4,8 @@ struct RepositoryHomeView: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var store: PackageRepositoryStore
+    @AppStorage(AppBannerSelection.storageKey)
+    private var selectedBannerIndex = AppBannerSelection.defaultIndex
     @State private var feed: [RepositoryPackageRecord] = []
 
     let onOpenSettings: () -> Void
@@ -13,6 +15,8 @@ struct RepositoryHomeView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 28) {
+                    homeIntro
+                    homeBanner
                     if feed.isEmpty {
                         emptyContent
                     } else {
@@ -55,6 +59,50 @@ struct RepositoryHomeView: View {
                 rebuildFeed()
             }
         }
+    }
+
+    private var homeIntro: some View {
+        HStack(spacing: 14) {
+            AppLogo(size: 50)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("3105")
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(.primary)
+                Text(language.text("repository.explore"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 6)
+            Label(
+                language.text("repository.package_count", Int64(feed.count)),
+                systemImage: "square.grid.2x2.fill"
+            )
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(AppTheme.accent)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 8)
+            .background(AppTheme.accent.opacity(0.11), in: Capsule())
+        }
+        .appCardSurface(padding: 16)
+    }
+
+    private var homeBanner: some View {
+        AnimatedGIFView(
+            resourceName: AppBannerSelection.resourceName(at: selectedBannerIndex)
+        )
+        .frame(maxWidth: .infinity)
+        .frame(height: 188)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.contentCardCornerRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: AppTheme.contentCardCornerRadius, style: .continuous)
+                .strokeBorder(AppTheme.border, lineWidth: 0.8)
+                .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(language.text(
+            "appearance.banner_accessibility",
+            Int64(AppBannerSelection.normalizedIndex(selectedBannerIndex) + 1)
+        ))
     }
 
     private var emptyContent: some View {
@@ -132,7 +180,7 @@ struct RepositoryHomeView: View {
                     }
                 }
                 .background(
-                    Color(uiColor: .systemBackground),
+                    AppTheme.cardBackground,
                     in: RoundedRectangle(
                         cornerRadius: AppTheme.contentCardCornerRadius,
                         style: .continuous
@@ -147,7 +195,7 @@ struct RepositoryHomeView: View {
 
     private func sectionHeader(_ key: String) -> some View {
         Text(language.text(key))
-            .font(.title3.weight(.semibold))
+            .font(.title3.weight(.bold))
             .foregroundStyle(.primary)
             .textCase(nil)
     }
@@ -175,7 +223,7 @@ struct RepositoryHomeView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 32)
         .background(
-            Color(uiColor: .systemBackground),
+            AppTheme.cardBackground,
             in: RoundedRectangle(
                 cornerRadius: AppTheme.contentCardCornerRadius,
                 style: .continuous
