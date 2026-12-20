@@ -44,6 +44,9 @@ struct RepositorySourcesView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(AppTheme.pageBackground)
+            .tint(AppTheme.accent)
             .navigationTitle(language.text("repository.sources"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -87,10 +90,12 @@ struct RepositorySourcesView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "shippingbox.and.arrow.backward")
-                .font(.system(size: AppTheme.emptyIconSize, weight: .light))
-                .foregroundStyle(AppTheme.accent)
+        VStack(spacing: 16) {
+            AppRowIcon(
+                systemName: "shippingbox.and.arrow.backward",
+                symbolSize: 24,
+                frameSize: 52
+            )
             Text(language.text("repository.no_sources_title"))
                 .font(.headline)
             Text(language.text("repository.no_sources_message"))
@@ -100,11 +105,11 @@ struct RepositorySourcesView: View {
             Button(language.text("repository.add_source")) {
                 showAddSource = true
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.borderedProminent)
             .controlSize(.large)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 48)
+        .padding(.vertical, 36)
     }
 
     @ViewBuilder
@@ -158,7 +163,8 @@ private struct RepositorySourceRow: View {
             .foregroundStyle(.primary)
             .lineLimit(2)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 7)
+        .frame(minHeight: 44)
     }
 }
 
@@ -240,8 +246,18 @@ private struct RepositorySourceDetailView: View {
                 }
             } else if records.isEmpty {
                 Section {
-                    Text(language.text("repository.source_empty"))
-                        .foregroundStyle(.secondary)
+                    VStack(spacing: 12) {
+                        Image(systemName: "shippingbox")
+                            .font(.system(size: AppTheme.emptyIconSize, weight: .light))
+                            .foregroundStyle(AppTheme.accent)
+                            .accessibilityHidden(true)
+                        Text(language.text("repository.source_empty"))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 28)
                 }
             } else {
                 packageGroups
@@ -312,7 +328,7 @@ private struct RepositorySourceDetailView: View {
                     }
                 }
             }
-            .padding(.vertical, 3)
+            .padding(.vertical, 6)
         }
     }
 
@@ -386,7 +402,8 @@ private struct RepositoryTagRow: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 6)
+        .frame(minHeight: 44)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }

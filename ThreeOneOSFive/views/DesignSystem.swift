@@ -5,21 +5,21 @@ enum AppTheme {
         uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(red: 1.00, green: 0.64, blue: 0.42, alpha: 1.00)
-                : UIColor(red: 0.85, green: 0.42, blue: 0.20, alpha: 1.00)
+                : UIColor(red: 0.83, green: 0.41, blue: 0.21, alpha: 1.00)
         }
     )
-    static let pageBackground = Color(uiColor: .systemBackground)
-    static let consoleBackground = Color(uiColor: .secondarySystemBackground)
+    static let pageBackground = Color(uiColor: .systemGroupedBackground)
+    static let consoleBackground = Color(uiColor: .secondarySystemGroupedBackground)
     static let pageInset: CGFloat = 16
     static let rowIconSize: CGFloat = 17
-    static let rowIconFrame: CGFloat = 28
+    static let rowIconFrame: CGFloat = 30
     static let fileRowIconSize: CGFloat = 17
     static let fileRowIconFrame: CGFloat = 30
     static let fileRowHeight: CGFloat = 60
     static let appIconSize: CGFloat = 32
     static let emptyIconSize: CGFloat = 30
     static let selectionIconSize: CGFloat = 18
-    static let contentCardCornerRadius: CGFloat = 20
+    static let contentCardCornerRadius: CGFloat = 22
     static let contentCardInset: CGFloat = 16
     static let contentCardPadding: CGFloat = 16
 }
@@ -31,7 +31,7 @@ struct AppCardBorder: View {
             style: .continuous
         )
         .strokeBorder(
-            Color(uiColor: .separator).opacity(0.22),
+            Color(uiColor: .separator).opacity(0.14),
             lineWidth: 0.5
         )
         .accessibilityHidden(true)
@@ -46,8 +46,8 @@ struct AppRowIcon: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(tint.opacity(0.12))
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(tint.opacity(0.14))
             Image(systemName: systemName)
                 .font(.system(size: symbolSize, weight: .medium))
                 .foregroundStyle(tint)
@@ -80,15 +80,16 @@ struct AppSearchField: View {
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(.tertiary)
+                        .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(clearLabel)
             }
         }
         .padding(.horizontal, 11)
-        .frame(minHeight: 36)
+        .frame(minHeight: 44)
         .background(
             Color(uiColor: .secondarySystemFill),
             in: RoundedRectangle(cornerRadius: 10, style: .continuous)

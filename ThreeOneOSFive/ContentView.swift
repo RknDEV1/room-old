@@ -82,6 +82,8 @@ struct ContentView: View {
                     .tag(section.rawValue)
             }
         }
+        .toolbarBackground(.ultraThinMaterial, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
     }
 
     private var regularLayout: some View {

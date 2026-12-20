@@ -152,7 +152,10 @@ struct PatchProjectsView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
+                .background(AppTheme.pageBackground)
             }
+            .tint(AppTheme.accent)
             .navigationTitle(language.text("tab.installed"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -324,7 +327,8 @@ struct PatchProjectsView: View {
                 .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 7)
+        .frame(minHeight: 44)
     }
 
     private var cleanerRow: some View {
@@ -347,6 +351,7 @@ struct PatchProjectsView: View {
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
             }
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -435,10 +440,12 @@ struct PatchProjectsView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "shippingbox")
-                .font(.system(size: AppTheme.emptyIconSize, weight: .light))
-                .foregroundStyle(AppTheme.accent)
+        VStack(spacing: 16) {
+            AppRowIcon(
+                systemName: "shippingbox",
+                symbolSize: 24,
+                frameSize: 52
+            )
             Text(language.text("installed.empty_title"))
                 .font(.headline)
             Text(language.text("installed.empty_message"))
@@ -446,11 +453,11 @@ struct PatchProjectsView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button(language.text("patch.new")) { showCreate = true }
-                .buttonStyle(.bordered)
+                .buttonStyle(.borderedProminent)
                 .controlSize(.large)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 64)
+        .padding(.vertical, 48)
     }
 
     private var loadingState: some View {
@@ -461,7 +468,7 @@ struct PatchProjectsView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 64)
+        .padding(.vertical, 48)
     }
 
     private var searchEmptyState: some View {
@@ -477,7 +484,7 @@ struct PatchProjectsView: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 64)
+        .padding(.vertical, 48)
     }
 }
 
@@ -498,7 +505,7 @@ private struct PatchProjectRow: View {
                 Text(item.project?.name ?? language.text("patch.locked_project"))
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 InstalledContentKindBadge(kind: .patch, language: language)
                 if let author = item.project?.author, !author.isEmpty {
                     Text(language.text("patch.by_author", author))
@@ -523,7 +530,8 @@ private struct PatchProjectRow: View {
                     .accessibilityLabel(language.text("patch.private"))
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 7)
+        .frame(minHeight: 44)
     }
 
     private var rowDetail: String {

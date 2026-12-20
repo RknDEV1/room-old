@@ -27,7 +27,8 @@ struct RepositoryHomeView: View {
                 .padding(.top, 16)
                 .padding(.bottom, 32)
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background(AppTheme.pageBackground)
+            .tint(AppTheme.accent)
             .refreshable {
                 await store.refreshAllAndWait()
                 rebuildFeed()
@@ -118,7 +119,8 @@ struct RepositoryHomeView: View {
                                     .accessibilityHidden(true)
                             }
                             .padding(.horizontal, AppTheme.contentCardPadding)
-                            .padding(.vertical, 8)
+                            .padding(.vertical, 9)
+                            .frame(minHeight: 44)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(RepositoryCardButtonStyle())
@@ -145,7 +147,7 @@ struct RepositoryHomeView: View {
 
     private func sectionHeader(_ key: String) -> some View {
         Text(language.text(key))
-            .font(.title3.weight(.bold))
+            .font(.title3.weight(.semibold))
             .foregroundStyle(.primary)
             .textCase(nil)
     }
@@ -155,10 +157,12 @@ struct RepositoryHomeView: View {
         titleKey: String,
         messageKey: String
     ) -> some View {
-        VStack(spacing: 12) {
-            Image(systemName: systemImage)
-                .font(.system(size: AppTheme.emptyIconSize, weight: .light))
-                .foregroundStyle(AppTheme.accent)
+        VStack(spacing: 16) {
+            AppRowIcon(
+                systemName: systemImage,
+                symbolSize: 24,
+                frameSize: 52
+            )
             Text(language.text(titleKey))
                 .font(.headline)
             Text(language.text(messageKey))
@@ -167,8 +171,9 @@ struct RepositoryHomeView: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
+        .frame(minHeight: 208)
         .padding(.horizontal, 20)
-        .padding(.vertical, 48)
+        .padding(.vertical, 32)
         .background(
             Color(uiColor: .systemBackground),
             in: RoundedRectangle(
@@ -487,12 +492,15 @@ private struct RepositoryFeaturedCard: View {
         .background(Color(uiColor: .secondarySystemFill))
         .clipShape(
             RoundedRectangle(
-                cornerRadius: 14,
+                cornerRadius: AppTheme.contentCardCornerRadius,
                 style: .continuous
             )
         )
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(
+                cornerRadius: AppTheme.contentCardCornerRadius,
+                style: .continuous
+            )
                 .strokeBorder(
                     Color(uiColor: .separator).opacity(0.24),
                     lineWidth: 0.5
@@ -583,7 +591,8 @@ private struct RepositoryNewPackageRow: View {
                 .multilineTextAlignment(.trailing)
             }
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 6)
+        .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
     }
 }
