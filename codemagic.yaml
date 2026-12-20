@@ -1,0 +1,60 @@
+workflows:
+  room-old-unsigned-ipa:
+    name: room-old - IPA unsigned
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: 'main'
+          include: true
+          source: true
+    scripts:
+      - name: Build and package unsigned IPA
+        script: |
+          set -euo pipefail
+          BUILD_ROOT="$CM_BUILD_DIR/build"
+          DERIVED_DATA="$BUILD_ROOT/DerivedData"
+          mkdir -p "$BUILD_ROOT"
+
+          xcodebuild \
+            -project "$CM_BUILD_DIR/ThreeOneOSFive.xcodeproj" \
+            -scheme 3105 \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee "$BUILD_ROOT/xcodebuild.log"
+
+          APP_PATH="$DERIVED_DATA/Build/Products/Release-iphoneos/3105.app"
+          if [[ ! -d "$APP_PATH" ]]; then
+            echo "Build completed without producing $APP_PATH" >&2
+            exit 1
+          fi
+
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
+          if [[ "$BUNDLE_ID" != "com.apple.mobile.MobileHouseArrest" ]]; then
+            echo "Unexpected bundle identifier: $BUNDLE_ID" >&2
+            exit 1
+          fi
+
+          APP_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist")
+          IPA_NAME="3105-${APP_VERSION}-unsigned.ipa"
+          PACKAGE_DIR="$BUILD_ROOT/package"
+          IPA_PATH="$BUILD_ROOT/$IPA_NAME"
+          rm -rf "$PACKAGE_DIR"
+          mkdir -p "$PACKAGE_DIR/Payload"
+          ditto "$APP_PATH" "$PACKAGE_DIR/Payload/3105.app"
+          (cd "$PACKAGE_DIR" && /usr/bin/zip -qry -X "$IPA_PATH" Payload)
+          /usr/bin/unzip -t "$IPA_PATH"
+          unzip -Z1 "$IPA_PATH" | grep -q '^Payload/3105.app/'
+          echo "Created unsigned IPA: $IPA_PATH"
+    artifacts:
+      - build/3105-*-unsigned.ipa
+      - build/xcodebuild.log
+      - /tmp/xcodebuild_logs/*.log
