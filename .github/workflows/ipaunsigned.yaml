@@ -3,7 +3,9 @@ name: Build Unsigned IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - ui/discord-visual-layer
+      - main
 
 jobs:
   build-unsigned-ipa:
@@ -11,8 +13,11 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - name: Checkout
+      - name: Checkout (branch discord-visual-layer)
         uses: actions/checkout@v4
+        with:
+          ref: ui/discord-visual-layer
+          fetch-depth: 0
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_16.app/Contents/Developer
@@ -46,7 +51,6 @@ jobs:
           APP_PATH=$(find "$RUNNER_TEMP/App.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
           echo "APP_PATH=$APP_PATH"
           ls -la "$APP_PATH"
-          # Confirma que o binário está lá
           ls -la "$APP_PATH/3105"
 
       - name: Package IPA
@@ -66,7 +70,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload xcarchive (debug, opcional)
+      - name: Upload xcarchive (debug)
         if: failure()
         uses: actions/upload-artifact@v4
         with:
