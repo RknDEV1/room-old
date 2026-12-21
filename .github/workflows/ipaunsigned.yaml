@@ -1,42 +1,28 @@
-name: Build Unsigned IPA
+workflows:
+  ios-unsigned:
+    name: Build Unsigned IPA (discord-visual-layer)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
 
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - ui/discord-visual-layer
-      - main
+    environment:
+      xcode: latest
+      cocoapods: default
 
-jobs:
-  build-unsigned-ipa:
-    runs-on: macos-15
-    timeout-minutes: 60
+    scripts:
+      - name: Checkout discord-visual-layer
+        script: |
+          # Codemagic fará checkout da branch que você selecionar na interface;
+          # certifique-se de selecionar ui/discord-visual-layer ao iniciar o build
 
-    steps:
-      - name: Checkout (branch discord-visual-layer)
-        uses: actions/checkout@v4
-        with:
-          ref: ui/discord-visual-layer
-          fetch-depth: 0
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.app/Contents/Developer
-
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      - name: Clean DerivedData
-        run: rm -rf ~/Library/Developer/Xcode/DerivedData
-
-      - name: Archive (unsigned)
-        run: |
+      - name: Archive unsigned
+        script: |
           set -euo pipefail
           xcodebuild archive \
             -project ThreeOneOSFive.xcodeproj \
             -scheme 3105 \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -archivePath "$CM_BUILD_DIR/App.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -45,35 +31,16 @@ jobs:
             ONLY_ACTIVE_ARCH=NO \
             -quiet
 
-      - name: Verify .app
-        run: |
-          set -euo pipefail
-          APP_PATH=$(find "$RUNNER_TEMP/App.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
-          echo "APP_PATH=$APP_PATH"
-          ls -la "$APP_PATH"
-          ls -la "$APP_PATH/3105"
-
       - name: Package IPA
-        run: |
+        script: |
           set -euo pipefail
-          APP_PATH=$(find "$RUNNER_TEMP/App.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
-          mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/"
-          cd "$RUNNER_TEMP/ipa"
-          zip -qry "$RUNNER_TEMP/3105-unsigned.ipa" Payload
+          APP_PATH=$(find "$CM_BUILD_DIR/App.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
+          echo "APP_PATH=$APP_PATH"
+          mkdir -p "$CM_BUILD_DIR/ipa/Payload"
+          cp -R "$APP_PATH" "$CM_BUILD_DIR/ipa/Payload/"
+          cd "$CM_BUILD_DIR/ipa"
+          zip -qry "$CM_BUILD_DIR/3105-unsigned.ipa" Payload
 
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: 3105-unsigned-ipa
-          path: ${{ runner.temp }}/3105-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Upload xcarchive (debug)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: xcarchive-debug
-          path: ${{ runner.temp }}/App.xcarchive
-          retention-days: 3
+    artifacts:
+      - $CM_BUILD_DIR/3105-unsigned.ipa
+      - $CM_BUILD_DIR/App.xcarchive
