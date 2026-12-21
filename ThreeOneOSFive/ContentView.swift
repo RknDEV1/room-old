@@ -97,21 +97,26 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            AppLogo(size: 38)
+    HStack(spacing: 12) {
+        AppLogo(size: 38)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text("3105")
-                    .font(.system(size: 18, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
+        VStack(alignment: .leading, spacing: 2) {
+            Text("3105")
+                .font(.system(size: 18, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white)
 
-                Text("ROOM")
-                    .font(.system(size: 9, weight: .bold))
-                    .tracking(2.2)
-                    .foregroundStyle(.white.opacity(0.48))
-            }
+            Text("ROOM")
+                .font(.system(size: 9, weight: .bold))
+                .tracking(2.2)
+                .foregroundStyle(.white.opacity(0.48))
+        }
 
-            Spacer()
+        Spacer()
+    }
+    .padding(.horizontal, 17)
+    .padding(.top, 12)
+    .padding(.bottom, 12)
+}
 
     private var tabBar: some View {
         HStack(spacing: 8) {
