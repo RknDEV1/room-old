@@ -369,7 +369,6 @@ private struct RoomCatalogEmptyState: View {
 // MARK: - Info
 
 private struct RoomInfoScreen: View {
-    let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
     let onChangeTheme: () -> Void
 
