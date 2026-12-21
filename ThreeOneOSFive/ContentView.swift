@@ -118,10 +118,19 @@ struct ContentView: View {
 
             Spacer()
 
-            CircleIconButton(
-                systemName: "gearshape.fill",
-                action: { showSettings = true }
-            )
+            Button {
+                showSettings = true
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 42, height: 42)
+                    .background(.ultraThinMaterial, in: Circle())
+                    .overlay(
+                        Circle().stroke(.white.opacity(0.12), lineWidth: 1)
+                    )
+            }
+            .buttonStyle(DiscordGlassButtonStyle(radius: 21))
         }
         .padding(.horizontal, 20)
         .padding(.top, 10)
