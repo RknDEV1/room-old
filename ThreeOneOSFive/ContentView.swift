@@ -90,9 +90,6 @@ struct ContentView: View {
         .tint(selectedTheme.accent)
         .environment(\.cycleAppTheme, cycleAppTheme)
         .simultaneousGesture(pagingGesture)
-        .sheet(isPresented: $showSettings) {
-            SettingsView()
-        }
         .sheet(isPresented: $showLogs) {
             LogView()
         }
