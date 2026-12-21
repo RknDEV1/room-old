@@ -4,80 +4,21 @@ import ImageIO
 
 // MARK: - Persistent appearance
 
-enum AppColorTheme: String, CaseIterable, Identifiable {
-    case black
-    case gray
-    case white
+enum AppColorTheme {
     case pink
 
-    static let storageKey = "appearance.colorTheme"
-    static let `default` = AppColorTheme.gray
+    static var selected: AppColorTheme { .pink }
+    var preferredColorScheme: ColorScheme { .dark }
 
-    var id: String { rawValue }
-    var titleKey: String { "appearance.theme_\(rawValue)" }
-    var next: AppColorTheme {
-        guard let index = Self.allCases.firstIndex(of: self) else { return .black }
-        return Self.allCases[(index + 1) % Self.allCases.count]
-    }
+    var accent: Color { Color(red: 1.0, green: 0.13, blue: 0.70) }
 
-    var preferredColorScheme: ColorScheme {
-        switch self {
-        case .black, .gray: return .dark
-        case .white, .pink: return .light
-        }
-    }
+    var pageBackground: Color { Color(red: 0.014, green: 0.006, blue: 0.018) }
 
-    var accent: Color {
-        switch self {
-        case .black: return Color(red: 0.94, green: 0.94, blue: 0.94)
-        case .gray: return Color(red: 0.78, green: 0.78, blue: 0.78)
-        case .white: return Color(red: 0.20, green: 0.20, blue: 0.20)
-        case .pink: return Color(red: 0.76, green: 0.23, blue: 0.43)
-        }
-    }
+    var cardBackground: Color { Color(red: 0.062, green: 0.008, blue: 0.044) }
 
-    var pageBackground: Color {
-        switch self {
-        case .black: return Color(red: 0.035, green: 0.035, blue: 0.035)
-        case .gray: return Color(red: 0.105, green: 0.105, blue: 0.105)
-        case .white: return Color(red: 0.955, green: 0.955, blue: 0.955)
-        case .pink: return Color(red: 1.0, green: 0.95, blue: 0.968)
-        }
-    }
+    var secondarySurface: Color { Color(red: 0.094, green: 0.011, blue: 0.067) }
 
-    var cardBackground: Color {
-        switch self {
-        case .black: return Color(red: 0.085, green: 0.085, blue: 0.085)
-        case .gray: return Color(red: 0.155, green: 0.155, blue: 0.155)
-        case .white: return Color.white
-        case .pink: return Color(red: 1.0, green: 0.985, blue: 0.991)
-        }
-    }
-
-    var secondarySurface: Color {
-        switch self {
-        case .black: return Color(red: 0.13, green: 0.13, blue: 0.13)
-        case .gray: return Color(red: 0.20, green: 0.20, blue: 0.20)
-        case .white: return Color(red: 0.91, green: 0.91, blue: 0.91)
-        case .pink: return Color(red: 0.98, green: 0.89, blue: 0.925)
-        }
-    }
-
-    var border: Color {
-        switch self {
-        case .black, .gray: return Color.white.opacity(0.11)
-        case .white: return Color.black.opacity(0.075)
-        case .pink: return Color(red: 0.67, green: 0.24, blue: 0.42).opacity(0.13)
-        }
-    }
-
-    static var selected: AppColorTheme {
-        guard let rawValue = UserDefaults.standard.string(forKey: storageKey),
-              let theme = AppColorTheme(rawValue: rawValue) else {
-            return .default
-        }
-        return theme
-    }
+    var border: Color { Color(red: 1.0, green: 0.16, blue: 0.70).opacity(0.22) }
 }
 
 enum AppTheme {
@@ -100,17 +41,6 @@ enum AppTheme {
     static let contentCardCornerRadius: CGFloat = 22
     static let contentCardInset: CGFloat = 18
     static let contentCardPadding: CGFloat = 18
-}
-
-private struct AppThemeCycleActionKey: EnvironmentKey {
-    static let defaultValue: () -> Void = {}
-}
-
-extension EnvironmentValues {
-    var cycleAppTheme: () -> Void {
-        get { self[AppThemeCycleActionKey.self] }
-        set { self[AppThemeCycleActionKey.self] = newValue }
-    }
 }
 
 // MARK: - Shared surfaces and controls
@@ -253,16 +183,14 @@ struct AppLogo: View {
 
     var body: some View {
         Group {
-            if let icon = UIImage(named: "AppIcon60x60")
-                ?? Bundle.main.path(forResource: "AppIcon60x60@2x", ofType: "png").flatMap(UIImage.init(contentsOfFile:))
-                ?? UIImage(named: "AppIcon") {
+            if let icon = UIImage(named: "RoomBrandIcon") {
                 Image(uiImage: icon)
                     .resizable()
                     .scaledToFill()
             } else {
-                Image(systemName: "slider.horizontal.3")
+                Image(systemName: "sparkles")
                     .font(.title2.weight(.semibold))
-                    .foregroundStyle(AppColorTheme.selected.preferredColorScheme == .dark ? .black : .white)
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(AppTheme.accent)
             }

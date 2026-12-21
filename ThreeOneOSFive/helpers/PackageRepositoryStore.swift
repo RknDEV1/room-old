@@ -355,7 +355,7 @@ final class PackageRepositoryStore: ObservableObject {
 
 #if targetEnvironment(simulator)
     private func installSimulatorPreviewRepository() {
-        let sourceURL = URL(string: "https://example.com/3105/repo.json")!
+        let sourceURL = URL(string: "https://example.com/room/repo.json")!
         let source = RepositorySource(manifestURL: sourceURL)
         let ranges = [
             PackageOSRange(minimum: "17.0", maximum: "18.7.1", builds: nil),
@@ -396,7 +396,7 @@ final class PackageRepositoryStore: ObservableObject {
                 identifier: "profile-switcher",
                 kind: .patch,
                 name: "Profile Switcher",
-                author: "3105 Community",
+                author: "ROOM Community",
                 version: "1.0.0",
                 summary: "A portable workspace example with multiple bundle targets.",
                 details: nil,
@@ -421,7 +421,7 @@ final class PackageRepositoryStore: ObservableObject {
         sources = [source]
         repositories[source.id] = PackageRepository(
             identifier: "com.yangjiii.preview",
-            name: "3105 Preview",
+            name: "ROOM Preview",
             summary: "Simulator-only marketplace preview",
             iconURL: nil,
             sourceURL: sourceURL,
@@ -552,7 +552,7 @@ enum PackageRepositoryNetworkClient {
         defer { session.invalidateAndCancel() }
 
         var request = URLRequest(url: url)
-        request.setValue("3105", forHTTPHeaderField: "User-Agent")
+        request.setValue("ROOM", forHTTPHeaderField: "User-Agent")
         let (temporaryURL, response) = try await session.download(for: request)
         guard let response = response as? HTTPURLResponse,
               (200..<300).contains(response.statusCode),

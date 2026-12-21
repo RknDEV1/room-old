@@ -31,7 +31,7 @@ workflows:
             CODE_SIGN_IDENTITY="" \
             build 2>&1 | tee "$BUILD_ROOT/xcodebuild.log"
 
-          APP_PATH="$DERIVED_DATA/Build/Products/Release-iphoneos/3105.app"
+          APP_PATH="$DERIVED_DATA/Build/Products/Release-iphoneos/ROOM.app"
           if [[ ! -d "$APP_PATH" ]]; then
             echo "Build completed without producing $APP_PATH" >&2
             exit 1
@@ -44,17 +44,17 @@ workflows:
           fi
 
           APP_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist")
-          IPA_NAME="3105-${APP_VERSION}-download-unsigned.ipa"
+          IPA_NAME="ROOM-${APP_VERSION}-download-unsigned.ipa"
           PACKAGE_DIR="$BUILD_ROOT/package"
           IPA_PATH="$BUILD_ROOT/$IPA_NAME"
           rm -rf "$PACKAGE_DIR"
           mkdir -p "$PACKAGE_DIR/Payload"
-          ditto "$APP_PATH" "$PACKAGE_DIR/Payload/3105.app"
+          ditto "$APP_PATH" "$PACKAGE_DIR/Payload/ROOM.app"
           (cd "$PACKAGE_DIR" && /usr/bin/zip -qry -X "$IPA_PATH" Payload)
           /usr/bin/unzip -t "$IPA_PATH"
-          unzip -Z1 "$IPA_PATH" | grep -q '^Payload/3105.app/'
+          unzip -Z1 "$IPA_PATH" | grep -q '^Payload/ROOM.app/'
           echo "Created downloadable unsigned IPA artifact: $IPA_PATH"
     artifacts:
-      - build/3105-*-download-unsigned.ipa
+      - build/ROOM-*-download-unsigned.ipa
       - build/xcodebuild.log
       - /tmp/xcodebuild_logs/*.log

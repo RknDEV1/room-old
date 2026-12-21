@@ -52,18 +52,18 @@ struct DiscordGlassBackground: View {
     private func glass<S: Shape>(shape: S) -> some View {
         ZStack {
             shape.fill(.ultraThinMaterial)
-            shape.fill(Color(red: 0.047, green: 0.047, blue: 0.063).opacity(0.35))
+            shape.fill(Color(red: 0.072, green: 0.008, blue: 0.045).opacity(0.58))
 
             if let tint {
-                shape.fill(tint.opacity(focused ? 0.15 : 0.06))
+                shape.fill(tint.opacity(focused ? 0.18 : 0.08))
             }
 
             shape.fill(
                 LinearGradient(
                     colors: [
-                        .white.opacity(fill),
+                        AppTheme.accent.opacity(focused ? max(fill, 0.19) : max(fill * 0.42, 0.06)),
                         .clear,
-                        .white.opacity(fill * 0.35)
+                        .white.opacity(fill * 0.22)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -82,8 +82,8 @@ struct DiscordGlassBackground: View {
             )
 
             shape.stroke(
-                .white.opacity(focused ? stroke + 0.26 : stroke),
-                lineWidth: 0.7
+                AppTheme.accent.opacity(focused ? 0.68 : max(stroke * 0.78, 0.12)),
+                lineWidth: focused ? 1.1 : 0.7
             )
 
             if focused, let tint {
@@ -151,7 +151,7 @@ struct DiscordGlassButtonStyle: ButtonStyle {
                 DiscordGlassBackground(
                     radius: radius,
                     cut: cut,
-                    tint: tint ?? .white,
+                    tint: tint ?? AppTheme.accent,
                     focused: configuration.isPressed,
                     fill: configuration.isPressed ? 0.22 : 0.12
                 )
@@ -193,9 +193,9 @@ struct DiscordBannerFrame<Content: View>: View {
                 .strokeBorder(
                     LinearGradient(
                         colors: [
-                            .white.opacity(0.38),
+                            AppTheme.accent.opacity(0.56),
                             .white.opacity(0.05),
-                            .white.opacity(0.16)
+                            AppTheme.accent.opacity(0.24)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -221,7 +221,7 @@ struct DiscordSectionEyebrow: View {
             .font(.system(size: 10, weight: .heavy))
             .tracking(1.6)
             .foregroundStyle(
-                Color(red: 0.72, green: 0.77, blue: 0.87)
+                AppTheme.accent.opacity(0.88)
             )
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 2)

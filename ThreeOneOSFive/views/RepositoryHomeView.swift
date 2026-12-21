@@ -37,7 +37,7 @@ struct RepositoryHomeView: View {
                 await store.refreshAllAndWait()
                 rebuildFeed()
             }
-            .navigationTitle("3105")
+            .navigationTitle("ROOM")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 AppUtilityToolbar(
@@ -65,7 +65,7 @@ struct RepositoryHomeView: View {
         HStack(spacing: 14) {
             AppLogo(size: 50)
             VStack(alignment: .leading, spacing: 4) {
-                Text("3105")
+                Text("ROOM")
                     .font(.title2.weight(.bold))
                     .foregroundStyle(.primary)
                 Text(language.text("repository.explore"))

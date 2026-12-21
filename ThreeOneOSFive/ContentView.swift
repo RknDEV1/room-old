@@ -32,26 +32,26 @@ struct ContentView: View {
     @EnvironmentObject private var patchStore: PatchProjectStore
     @EnvironmentObject private var repositoryStore: PackageRepositoryStore
 
-    @AppStorage(AppColorTheme.storageKey)
-    private var themeRawValue = AppColorTheme.default.rawValue
-
     @State private var selectedTab: RoomMainTab = .functions
     @State private var showLogs = false
     @State private var swipeDirection: CGFloat = 1
 
-    private var selectedTheme: AppColorTheme {
-        AppColorTheme(rawValue: themeRawValue) ?? .default
-    }
-
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [
-                    Color(red: 0.035, green: 0.045, blue: 0.085),
-                    Color(red: 0.012, green: 0.018, blue: 0.035)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+            Color(red: 0.014, green: 0.006, blue: 0.018)
+                .ignoresSafeArea()
+            RadialGradient(
+                colors: [Color(red: 0.91, green: 0.025, blue: 0.48).opacity(0.28), .clear],
+                center: .topLeading,
+                startRadius: 0,
+                endRadius: 460
+            )
+            .ignoresSafeArea()
+            RadialGradient(
+                colors: [Color(red: 0.74, green: 0.015, blue: 0.42).opacity(0.19), .clear],
+                center: .bottomTrailing,
+                startRadius: 0,
+                endRadius: 430
             )
             .ignoresSafeArea()
 
@@ -65,10 +65,7 @@ struct ContentView: View {
                     case .matches:
                         RoomMatchesScreen()
                     case .info:
-                        RoomInfoScreen(
-                            onOpenLogs: { showLogs = true },
-                            onChangeTheme: cycleAppTheme
-                        )
+                        RoomInfoScreen(onOpenLogs: { showLogs = true })
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -85,9 +82,8 @@ struct ContentView: View {
                 tabBar
             }
         }
-        .preferredColorScheme(selectedTheme.preferredColorScheme)
-        .tint(selectedTheme.accent)
-        .environment(\.cycleAppTheme, cycleAppTheme)
+        .preferredColorScheme(.dark)
+        .tint(AppTheme.accent)
         .simultaneousGesture(pagingGesture)
         .sheet(isPresented: $showLogs) {
             LogView()
@@ -97,26 +93,19 @@ struct ContentView: View {
     }
 
     private var header: some View {
-    HStack(spacing: 12) {
-        AppLogo(size: 38)
-
-        VStack(alignment: .leading, spacing: 2) {
-            Text("3105")
-                .font(.system(size: 18, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white)
-
-            Text("ROOM")
-                .font(.system(size: 9, weight: .bold))
-                .tracking(2.2)
-                .foregroundStyle(.white.opacity(0.48))
+        HStack {
+            Image("RoomBrandArtwork")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 132, height: 74)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .accessibilityLabel("ROOM")
+            Spacer()
         }
-
-        Spacer()
+        .padding(.horizontal, 17)
+        .padding(.top, 7)
+        .padding(.bottom, 7)
     }
-    .padding(.horizontal, 17)
-    .padding(.top, 12)
-    .padding(.bottom, 12)
-}
 
     private var tabBar: some View {
         HStack(spacing: 8) {
@@ -222,13 +211,6 @@ struct ContentView: View {
         }
     }
 
-    private func cycleAppTheme() {
-        let next = selectedTheme.next
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
-            themeRawValue = next.rawValue
-        }
-        DiscordVisualHaptics.select()
-    }
 }
 
 
@@ -291,9 +273,9 @@ private struct RoomCatalogScreen: View {
                     ZStack(alignment: .bottomLeading) {
                         LinearGradient(
                             colors: [
-                                Color(red: 0.20, green: 0.30, blue: 0.58),
-                                Color(red: 0.10, green: 0.12, blue: 0.27),
-                                Color(red: 0.035, green: 0.045, blue: 0.085)
+                                Color(red: 0.42, green: 0.015, blue: 0.23),
+                                Color(red: 0.16, green: 0.008, blue: 0.09),
+                                Color(red: 0.025, green: 0.006, blue: 0.024)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -352,16 +334,16 @@ private struct RoomCatalogEmptyState: View {
         VStack(spacing: 15) {
             ZStack {
                 Circle()
-                    .fill(Color.white.opacity(0.07))
+                    .fill(AppTheme.accent.opacity(0.14))
                     .frame(width: 66, height: 66)
 
                 Circle()
-                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                    .strokeBorder(AppTheme.accent.opacity(0.30), lineWidth: 1)
                     .frame(width: 66, height: 66)
 
                 Image(systemName: "square.stack.3d.up")
                     .font(.system(size: 25, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.82))
+                    .foregroundStyle(AppTheme.accent)
             }
 
             Text("CATÁLOGO OFICIAL")
@@ -396,7 +378,6 @@ private struct RoomCatalogEmptyState: View {
 
 private struct RoomInfoScreen: View {
     let onOpenLogs: () -> Void
-    let onChangeTheme: () -> Void
 
     @AppStorage(AppBannerSelection.storageKey)
     private var selectedBannerIndex = AppBannerSelection.defaultIndex
@@ -412,22 +393,25 @@ private struct RoomInfoScreen: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 14) {
-                    AppLogo(size: 62)
+                VStack(alignment: .leading, spacing: 10) {
+                    Image("RoomBrandArtwork")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 116)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .accessibilityLabel("ROOM")
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("3105 ROOM")
-                            .font(.system(size: 19, weight: .heavy))
-                            .foregroundStyle(.white)
+                    Text("ROOM")
+                        .font(.system(size: 19, weight: .heavy))
+                        .tracking(1.8)
+                        .foregroundStyle(AppTheme.accent)
 
-                        Text("Informações do aplicativo")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.55))
-                    }
-
-                    Spacer()
+                    Text("Informações do aplicativo")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.62))
                 }
-                .padding(16)
+                .padding(14)
                 .discordGlass(radius: 20)
 
                 DiscordSectionEyebrow(title: "Dispositivo")
@@ -478,16 +462,6 @@ private struct RoomInfoScreen: View {
                 .padding(.horizontal, 14)
                 .discordGlass(radius: 18)
 
-                DiscordSectionEyebrow(title: "Personalização")
-
-                Button(action: onChangeTheme) {
-                    Label("Alterar aparência", systemImage: "paintpalette")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                }
-                .buttonStyle(DiscordGlassButtonStyle(radius: 15))
-
                 DiscordSectionEyebrow(title: "GIF do banner")
 
                 Text("Escolha o GIF que aparece no banner da tela inicial.")
@@ -505,10 +479,10 @@ private struct RoomInfoScreen: View {
                 }
                 .buttonStyle(DiscordGlassButtonStyle(radius: 15))
 
-                Text("3105 ROOM")
+                Text("ROOM")
                     .font(.system(size: 10, weight: .bold))
                     .tracking(2)
-                    .foregroundStyle(.white.opacity(0.35))
+                    .foregroundStyle(AppTheme.accent.opacity(0.65))
                     .frame(maxWidth: .infinity)
                     .padding(.top, 8)
             }
@@ -578,13 +552,13 @@ private struct RoomBannerOption: View {
             }
             .padding(8)
             .background(
-                .white.opacity(isSelected ? 0.14 : 0.055),
+                AppTheme.accent.opacity(isSelected ? 0.22 : 0.045),
                 in: RoundedRectangle(cornerRadius: 14, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(
-                        .white.opacity(isSelected ? 0.48 : 0.10),
+                        AppTheme.accent.opacity(isSelected ? 0.80 : 0.18),
                         lineWidth: isSelected ? 1.4 : 0.8
                     )
             }

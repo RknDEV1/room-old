@@ -289,7 +289,7 @@ struct LegacyRepositorySourcesView: View {
         HStack(alignment: .top, spacing: 12) {
             RepositorySourceIcon(
                 repository: store.repository(for: source.id),
-                fallbackText: source.manifestURL.host ?? "3105"
+                fallbackText: source.manifestURL.host ?? "ROOM"
             )
             VStack(alignment: .leading, spacing: 3) {
                 Text(
@@ -1018,7 +1018,6 @@ struct AppUtilityToolbar: ToolbarContent {
     let language: AppLanguage
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
-    @Environment(\.cycleAppTheme) private var cycleAppTheme
     @AppStorage(AppBannerSelection.storageKey)
     private var selectedBannerIndex = AppBannerSelection.defaultIndex
 
@@ -1027,15 +1026,6 @@ struct AppUtilityToolbar: ToolbarContent {
     }
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
-            Button(action: cycleAppTheme) {
-                Image(systemName: "paintpalette.fill")
-                    .symbolRenderingMode(.hierarchical)
-            }
-            .accessibilityLabel(language.text("appearance.theme_picker"))
-            .accessibilityValue(language.text(AppColorTheme.selected.titleKey))
-            .accessibilityHint(language.text("appearance.theme_cycle_hint"))
-        }
         ToolbarItem(placement: .navigationBarTrailing) {
             Button(action: cycleBanner) {
                 Image(systemName: "photo.on.rectangle.angled")
