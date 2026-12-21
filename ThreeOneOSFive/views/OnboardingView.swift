@@ -1,3 +1,4 @@
+
 import SwiftUI
 
 private enum OnboardingStep: Int, CaseIterable {
@@ -20,6 +21,7 @@ struct OnboardingView: View {
     var onComplete: () -> Void
 
     private var language: AppLanguage { AppLanguage(rawValue: languageCode) ?? .english }
+
     private var motionAnimation: Animation? {
         reduceMotion ? nil : .easeInOut(duration: 0.24)
     }
@@ -90,8 +92,10 @@ struct OnboardingView: View {
 
     private var pageTransition: AnyTransition {
         guard !reduceMotion else { return .opacity }
+
         let insertionEdge: Edge = navigationDirection == .forward ? .trailing : .leading
         let removalEdge: Edge = navigationDirection == .forward ? .leading : .trailing
+
         return .asymmetric(
             insertion: .move(edge: insertionEdge).combined(with: .opacity),
             removal: .move(edge: removalEdge).combined(with: .opacity)
@@ -117,6 +121,7 @@ struct OnboardingView: View {
                     .font(.title2.weight(.bold))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+
                 Text(language.text("onboarding.language_subtitle"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -127,6 +132,7 @@ struct OnboardingView: View {
             VStack(spacing: 12) {
                 ForEach(AppLanguage.allCases) { option in
                     let isSelected = languageCode == option.rawValue
+
                     Button {
                         languageCode = option.rawValue
                     } label: {
@@ -135,7 +141,9 @@ struct OnboardingView: View {
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(.primary)
                                 .fixedSize(horizontal: false, vertical: true)
+
                             Spacer()
+
                             if isSelected {
                                 Image(systemName: "checkmark.circle.fill")
                                     .foregroundStyle(AppTheme.accent)
@@ -153,7 +161,10 @@ struct OnboardingView: View {
                                 .fill(AppTheme.cardBackground)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                        .stroke(isSelected ? AppTheme.accent : AppTheme.border, lineWidth: isSelected ? 1.4 : 0.8)
+                                        .stroke(
+                                            isSelected ? AppTheme.accent : AppTheme.border,
+                                            lineWidth: isSelected ? 1.4 : 0.8
+                                        )
                                 )
                         )
                         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -182,6 +193,7 @@ struct OnboardingView: View {
                     .font(.title2.weight(.bold))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+
                 Text(language.text("onboarding.welcome_message"))
                     .font(.body)
                     .foregroundStyle(.secondary)
@@ -213,6 +225,7 @@ struct OnboardingView: View {
                     .font(.title3.weight(.bold))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+
                 Text(language.text("onboarding.versions_subtitle"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -224,18 +237,28 @@ struct OnboardingView: View {
                 versionRow(icon: "checkmark.circle.fill", title: "iOS 17", value: ExploitSupportPolicy.verifiedIOS17Range, color: .green)
                 versionRow(icon: "checkmark.circle.fill", title: "iOS 18", value: ExploitSupportPolicy.verifiedIOS18Range, color: .green)
                 versionRow(icon: "checkmark.circle.fill", title: "iOS 26", value: ExploitSupportPolicy.verifiedIOS26Range, color: .green)
+
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                        Text("iOS 27.0").font(.subheadline.weight(.semibold))
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+
+                        Text("iOS 27.0")
+                            .font(.subheadline.weight(.semibold))
+
                         Spacer()
-                        Text(language.text("onboarding.beta")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+
+                        Text(language.text("onboarding.beta"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
                     }
+
                     ForEach(ExploitSupportPolicy.verifiedIOS27Builds, id: \.build) { v in
                         let betaLabel = language.text("onboarding.developer_beta", "\(v.beta)")
                             + (v.publicBeta.map {
                                 " · " + language.text("onboarding.public_beta", "\($0)")
                             } ?? "")
+
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: 12) {
                                 Text(betaLabel)
@@ -243,6 +266,7 @@ struct OnboardingView: View {
                                 Text(v.build)
                                     .font(.caption.monospaced().weight(.medium))
                             }
+
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(betaLabel)
                                 Text(v.build)
@@ -279,6 +303,7 @@ struct OnboardingView: View {
                     .font(.title3.weight(.bold))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+
                 Text(language.text("onboarding.install_message"))
                     .font(.body)
                     .foregroundStyle(.secondary)
@@ -314,6 +339,7 @@ struct OnboardingView: View {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .stroke(color.opacity(0.3), lineWidth: 1)
                 )
+
             Image(systemName: systemName)
                 .font(.system(size: 28, weight: .medium))
                 .foregroundStyle(color)
@@ -325,21 +351,29 @@ struct OnboardingView: View {
     private func versionRow(icon: String, title: String, value: String, color: Color) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
-                Image(systemName: icon).foregroundStyle(color)
-                Text(title).fontWeight(.semibold)
+                Image(systemName: icon)
+                    .foregroundStyle(color)
+
+                Text(title)
+                    .fontWeight(.semibold)
+
                 Spacer()
+
                 Text(value)
                     .font(.subheadline.monospaced())
                     .foregroundStyle(.secondary)
             }
+
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 10) {
                     Image(systemName: icon)
                         .foregroundStyle(color)
+
                     Text(title)
                         .fontWeight(.semibold)
                         .foregroundStyle(.primary)
                 }
+
                 Text(value)
                     .font(.subheadline.monospaced())
                     .foregroundStyle(.secondary)
@@ -348,7 +382,10 @@ struct OnboardingView: View {
         }
         .font(.subheadline)
         .padding(12)
-        .background(AppTheme.cardBackground, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .background(
+            AppTheme.cardBackground,
+            in: RoundedRectangle(cornerRadius: 15, style: .continuous)
+        )
     }
 
     private func installBullet(icon: String, text: String, color: Color) -> some View {
@@ -358,6 +395,7 @@ struct OnboardingView: View {
                 .font(.body.weight(.semibold))
                 .frame(width: 20)
                 .accessibilityHidden(true)
+
             Text(text)
                 .font(.subheadline)
                 .foregroundStyle(.primary)
@@ -371,6 +409,7 @@ struct OnboardingView: View {
                 HStack(spacing: 12) {
                     controlButtons
                 }
+
                 VStack(spacing: 10) {
                     controlButtons
                 }
@@ -410,6 +449,7 @@ struct OnboardingView: View {
         } label: {
             HStack(spacing: 6) {
                 Text(language.text(step == .install ? "common.finish" : "common.next"))
+
                 if step != .install {
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
@@ -440,21 +480,24 @@ enum OnboardingStore {
         return "\(v) (\(b))"
     }
 
-    /// Per-install token: executable mtime changes on every overwrite even if version stays the same.
     static var bundleToken: String {
         if let exe = Bundle.main.executablePath,
            let attrs = try? FileManager.default.attributesOfItem(atPath: exe),
            let date = attrs[.modificationDate] as? Date {
             return String(Int(date.timeIntervalSince1970))
         }
+
         if let attrs = try? FileManager.default.attributesOfItem(atPath: Bundle.main.bundlePath),
            let date = (attrs[.creationDate] as? Date) ?? (attrs[.modificationDate] as? Date) {
             return String(Int(date.timeIntervalSince1970))
         }
+
         return "0"
     }
 
-    static var currentFingerprint: String { "\(currentVersion)#\(bundleToken)" }
+    static var currentFingerprint: String {
+        "\(currentVersion)#\(bundleToken)"
+    }
 
     static var completedVersion: String? {
         UserDefaults.standard.string(forKey: completedVersionKey)
@@ -465,24 +508,7 @@ enum OnboardingStore {
     }
 
     static func shouldShow() -> Bool {
-#if targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("--skip-onboarding") { return false }
-        if ProcessInfo.processInfo.arguments.contains("--reset-onboarding") { return true }
-#endif
-        let fp = currentFingerprint
-        if let stored = completedFingerprint, !stored.isEmpty {
-            return stored != fp
-        }
-        // Migration: old installs only have completedVersion
-        if let completed = completedVersion, !completed.isEmpty {
-            if completed == currentVersion {
-                // Same version, migrate silently — next overwrite will be detected via fingerprint
-                UserDefaults.standard.set(fp, forKey: completedFingerprintKey)
-                return false
-            }
-            return true
-        }
-        return true
+        return false
     }
 
     static func markCompleted() {
