@@ -349,25 +349,46 @@ private struct RoomCatalogEmptyState: View {
     let category: String
 
     var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "square.stack.3d.up")
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(.white.opacity(0.65))
+        VStack(spacing: 15) {
+            ZStack {
+                Circle()
+                    .fill(Color.white.opacity(0.07))
+                    .frame(width: 66, height: 66)
 
-            Text("Nenhum item disponível")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.white)
+                Circle()
+                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                    .frame(width: 66, height: 66)
 
-            Text("O catálogo oficial de \(category) será disponibilizado em uma futura atualização.")
-                .font(.system(size: 11))
-                .foregroundStyle(.white.opacity(0.52))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+                Image(systemName: "square.stack.3d.up")
+                    .font(.system(size: 25, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.82))
+            }
+
+            Text("CATÁLOGO OFICIAL")
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(2)
+                .foregroundStyle(.white.opacity(0.58))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(.white.opacity(0.07)))
+
+            VStack(spacing: 6) {
+                Text("Estamos preparando tudo")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white)
+
+                Text("O catálogo de \(category) será disponibilizado em uma futura atualização.")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.52))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .lineSpacing(3)
+            }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 30)
-        .padding(.horizontal, 20)
-        .discordGlass(radius: 18)
+        .padding(.vertical, 27)
+        .padding(.horizontal, 22)
+        .discordGlass(radius: 20)
     }
 }
 
