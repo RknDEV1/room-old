@@ -1,6 +1,6 @@
 workflows:
   room-old-unsigned-ipa:
-    name: room-old - IPA unsigned
+    name: room-old - IPA para download (unsigned)
     max_build_duration: 120
     instance_type: mac_mini_m2
     environment:
@@ -9,11 +9,11 @@ workflows:
       events:
         - push
       branch_patterns:
-        - pattern: 'main'
+        - pattern: 'ui/discord-visual-layer'
           include: true
           source: true
     scripts:
-      - name: Build and package unsigned IPA
+      - name: Build and package unsigned IPA for download
         script: |
           set -euo pipefail
           BUILD_ROOT="$CM_BUILD_DIR/build"
@@ -44,7 +44,7 @@ workflows:
           fi
 
           APP_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist")
-          IPA_NAME="3105-${APP_VERSION}-unsigned.ipa"
+          IPA_NAME="3105-${APP_VERSION}-download-unsigned.ipa"
           PACKAGE_DIR="$BUILD_ROOT/package"
           IPA_PATH="$BUILD_ROOT/$IPA_NAME"
           rm -rf "$PACKAGE_DIR"
@@ -53,8 +53,8 @@ workflows:
           (cd "$PACKAGE_DIR" && /usr/bin/zip -qry -X "$IPA_PATH" Payload)
           /usr/bin/unzip -t "$IPA_PATH"
           unzip -Z1 "$IPA_PATH" | grep -q '^Payload/3105.app/'
-          echo "Created unsigned IPA: $IPA_PATH"
+          echo "Created downloadable unsigned IPA artifact: $IPA_PATH"
     artifacts:
-      - build/3105-*-unsigned.ipa
+      - build/3105-*-download-unsigned.ipa
       - build/xcodebuild.log
       - /tmp/xcodebuild_logs/*.log
