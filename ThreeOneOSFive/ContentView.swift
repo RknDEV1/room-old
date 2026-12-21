@@ -66,7 +66,6 @@ struct ContentView: View {
                         RoomMatchesScreen()
                     case .info:
                         RoomInfoScreen(
-                            onOpenSettings: { showSettings = true },
                             onOpenLogs: { showLogs = true },
                             onChangeTheme: cycleAppTheme
                         )
