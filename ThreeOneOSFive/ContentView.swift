@@ -464,15 +464,13 @@ private struct RoomInfoScreen: View {
                 }
                 .buttonStyle(DiscordGlassButtonStyle(radius: 15))
 
-                DiscordSectionEyebrow(title: "Aplicativo")
+DiscordSectionEyebrow(title: "Diagnóstico")
 
-                        Label("Registros", systemImage: "doc.text.magnifyingglass")
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                    }
-                    .buttonStyle(DiscordGlassButtonStyle(radius: 15))
-                }
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white)
+Button(action: onOpenLogs) {
+    Label("Registros", systemImage: "doc.text.magnifyingglass")
+        .frame(maxWidth: .infinity, minHeight: 48)
+}
+.buttonStyle(DiscordGlassButtonStyle(radius: 15))
 
                 Text("3105 ROOM")
                     .font(.system(size: 10, weight: .bold))
