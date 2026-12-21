@@ -461,14 +461,6 @@ private struct RoomInfoScreen: View {
 
                 DiscordSectionEyebrow(title: "Aplicativo")
 
-                VStack(spacing: 10) {
-                    Button(action: onOpenSettings) {
-                        Label("Configurações", systemImage: "gearshape.fill")
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                    }
-                    .buttonStyle(DiscordGlassButtonStyle(radius: 15))
-
-                    Button(action: onOpenLogs) {
                         Label("Registros", systemImage: "doc.text.magnifyingglass")
                             .frame(maxWidth: .infinity, minHeight: 48)
                     }
