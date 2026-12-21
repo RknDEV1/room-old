@@ -36,7 +36,6 @@ struct ContentView: View {
     private var themeRawValue = AppColorTheme.default.rawValue
 
     @State private var selectedTab: RoomMainTab = .functions
-    @State private var showSettings = false
     @State private var showLogs = false
     @State private var swipeDirection: CGFloat = 1
 
