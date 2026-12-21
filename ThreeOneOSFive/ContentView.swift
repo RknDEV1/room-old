@@ -398,6 +398,9 @@ private struct RoomInfoScreen: View {
     let onOpenLogs: () -> Void
     let onChangeTheme: () -> Void
 
+    @AppStorage(AppBannerSelection.storageKey)
+    private var selectedBannerIndex = AppBannerSelection.defaultIndex
+
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
     }
@@ -485,13 +488,22 @@ private struct RoomInfoScreen: View {
                 }
                 .buttonStyle(DiscordGlassButtonStyle(radius: 15))
 
-DiscordSectionEyebrow(title: "Diagnóstico")
+                DiscordSectionEyebrow(title: "GIF do banner")
 
-Button(action: onOpenLogs) {
-    Label("Registros", systemImage: "doc.text.magnifyingglass")
-        .frame(maxWidth: .infinity, minHeight: 48)
-}
-.buttonStyle(DiscordGlassButtonStyle(radius: 15))
+                Text("Escolha o GIF que aparece no banner da tela inicial.")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .fixedSize(horizontal: false, vertical: true)
+
+                bannerPicker
+
+                DiscordSectionEyebrow(title: "Diagnóstico")
+
+                Button(action: onOpenLogs) {
+                    Label("Registros", systemImage: "doc.text.magnifyingglass")
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                }
+                .buttonStyle(DiscordGlassButtonStyle(radius: 15))
 
                 Text("3105 ROOM")
                     .font(.system(size: 10, weight: .bold))
@@ -504,6 +516,84 @@ Button(action: onOpenLogs) {
             .padding(.top, 8)
             .padding(.bottom, 28)
         }
+    }
+
+    private var bannerPicker: some View {
+        LazyVGrid(
+            columns: [GridItem(.flexible()), GridItem(.flexible())],
+            spacing: 10
+        ) {
+            ForEach(AppBannerSelection.resourceNames.indices, id: \.self) { index in
+                RoomBannerOption(
+                    index: index,
+                    resourceName: AppBannerSelection.resourceName(at: index),
+                    isSelected: AppBannerSelection.normalizedIndex(selectedBannerIndex) == index
+                ) {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    selectedBannerIndex = index
+                }
+            }
+        }
+        .padding(10)
+        .discordGlass(radius: 18)
+    }
+}
+
+private struct RoomBannerOption: View {
+    let index: Int
+    let resourceName: String
+    let isSelected: Bool
+    let onSelect: () -> Void
+
+    var body: some View {
+        Button(action: onSelect) {
+            VStack(alignment: .leading, spacing: 8) {
+                ZStack(alignment: .topTrailing) {
+                    AnimatedGIFView(
+                        resourceName: resourceName,
+                        maximumPixelSize: 240
+                    )
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 82)
+                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .strokeBorder(.white.opacity(0.12), lineWidth: 0.8)
+                    }
+
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(6)
+                            .background(.black.opacity(0.55), in: Circle())
+                            .padding(6)
+                    }
+                }
+
+                Text("GIF \(index + 1)")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(8)
+            .background(
+                .white.opacity(isSelected ? 0.14 : 0.055),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(
+                        .white.opacity(isSelected ? 0.48 : 0.10),
+                        lineWidth: isSelected ? 1.4 : 0.8
+                    )
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Banner GIF \(index + 1)")
+        .accessibilityValue(isSelected ? "Selecionado" : "Disponível")
+        .accessibilityHint("Seleciona este GIF para o banner da tela inicial.")
     }
 }
 
