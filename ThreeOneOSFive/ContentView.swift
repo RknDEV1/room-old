@@ -250,9 +250,59 @@ struct ContentView: View {
     }
 }
 
+
+// MARK: - Catálogo oficial
+
+private struct RoomCatalogItem: Identifiable {
+    let id: String
+    let name: String
+    let description: String
+    let symbol: String
+}
+
 // MARK: - Funções
 
 private struct RoomFunctionsScreen: View {
+    // Os itens oficiais serão adicionados futuramente a partir do ZIP fornecido.
+    private let items: [RoomCatalogItem] = []
+
+    var body: some View {
+        RoomCatalogScreen(
+            title: "ROOM",
+            subtitle: "FUNCTIONS",
+            category: "Funções",
+            symbol: "square.grid.2x2.fill",
+            items: items
+        )
+    }
+}
+
+// MARK: - Partidas
+
+private struct RoomMatchesScreen: View {
+    // Os itens oficiais serão adicionados futuramente a partir do ZIP fornecido.
+    private let items: [RoomCatalogItem] = []
+
+    var body: some View {
+        RoomCatalogScreen(
+            title: "MATCHES",
+            subtitle: "PARTIDAS",
+            category: "Partidas",
+            symbol: "gamecontroller.fill",
+            items: items
+        )
+    }
+}
+
+// MARK: - Tela compartilhada do catálogo
+
+private struct RoomCatalogScreen: View {
+    let title: String
+    let subtitle: String
+    let category: String
+    let symbol: String
+    let items: [RoomCatalogItem]
+
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 18) {
@@ -268,18 +318,19 @@ private struct RoomFunctionsScreen: View {
                             endPoint: .bottomTrailing
                         )
 
-                        Circle()
-                            .fill(.white.opacity(0.08))
-                            .frame(width: 190, height: 190)
-                            .blur(radius: 2)
-                            .offset(x: 210, y: -35)
+                        Image(systemName: symbol)
+                            .font(.system(size: 82, weight: .light))
+                            .foregroundStyle(.white.opacity(0.10))
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                            .padding(.trailing, 24)
+                            .padding(.bottom, 22)
 
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("ROOM")
-                                .font(.system(size: 26, weight: .black))
+                            Text(title)
+                                .font(.system(size: 25, weight: .black))
                                 .tracking(2)
 
-                            Text("FUNCTIONS")
+                            Text(subtitle)
                                 .font(.system(size: 10, weight: .bold))
                                 .tracking(3)
                                 .foregroundStyle(.white.opacity(0.65))
@@ -290,19 +341,19 @@ private struct RoomFunctionsScreen: View {
                     .frame(height: 155)
                 }
 
-                DiscordSectionEyebrow(title: "Funções")
+                DiscordSectionEyebrow(title: category)
 
-                RoomPlaceholderCard(
-                    symbol: "square.grid.2x2.fill",
-                    title: "Área de funções",
-                    subtitle: "Novos recursos serão apresentados aqui."
-                )
-
-                RoomPlaceholderCard(
-                    symbol: "sparkles",
-                    title: "Em desenvolvimento",
-                    subtitle: "Esta área está reservada para os próximos recursos."
-                )
+                if items.isEmpty {
+                    RoomCatalogEmptyState(category: category)
+                } else {
+                    ForEach(items) { item in
+                        RoomPlaceholderCard(
+                            symbol: item.symbol,
+                            title: item.name,
+                            subtitle: item.description
+                        )
+                    }
+                }
             }
             .padding(.horizontal, 17)
             .padding(.top, 8)
@@ -311,65 +362,31 @@ private struct RoomFunctionsScreen: View {
     }
 }
 
-// MARK: - Partidas
+// MARK: - Estado vazio do catálogo
 
-private struct RoomMatchesScreen: View {
+private struct RoomCatalogEmptyState: View {
+    let category: String
+
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 18) {
-                DiscordBannerFrame {
-                    ZStack(alignment: .bottomLeading) {
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.25, green: 0.20, blue: 0.48),
-                                Color(red: 0.10, green: 0.12, blue: 0.28),
-                                Color(red: 0.035, green: 0.045, blue: 0.085)
-                            ],
-                            startPoint: .topTrailing,
-                            endPoint: .bottomLeading
-                        )
+        VStack(spacing: 12) {
+            Image(systemName: "square.stack.3d.up")
+                .font(.system(size: 30, weight: .light))
+                .foregroundStyle(.white.opacity(0.65))
 
-                        Image(systemName: "gamecontroller.fill")
-                            .font(.system(size: 82, weight: .light))
-                            .foregroundStyle(.white.opacity(0.10))
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                            .padding(.trailing, 24)
-                            .padding(.bottom, 22)
+            Text("Nenhum item disponível")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white)
 
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text("MATCHES")
-                                .font(.system(size: 25, weight: .black))
-                                .tracking(2)
-
-                            Text("PARTIDAS")
-                                .font(.system(size: 10, weight: .bold))
-                                .tracking(3)
-                                .foregroundStyle(.white.opacity(0.65))
-                        }
-                        .foregroundStyle(.white)
-                        .padding(20)
-                    }
-                    .frame(height: 155)
-                }
-
-                DiscordSectionEyebrow(title: "Partidas")
-
-                RoomPlaceholderCard(
-                    symbol: "gamecontroller.fill",
-                    title: "Área de partidas",
-                    subtitle: "A interface de partidas será preparada aqui."
-                )
-
-                RoomPlaceholderCard(
-                    symbol: "clock.fill",
-                    title: "Em desenvolvimento",
-                    subtitle: "Nenhuma operação de partida está ativa nesta versão."
-                )
-            }
-            .padding(.horizontal, 17)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            Text("O catálogo oficial de \(category) será disponibilizado em uma futura atualização.")
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.52))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 30)
+        .padding(.horizontal, 20)
+        .discordGlass(radius: 18)
     }
 }
 
