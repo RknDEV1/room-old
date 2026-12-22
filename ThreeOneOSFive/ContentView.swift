@@ -38,17 +38,17 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            Color(red: 0.014, green: 0.006, blue: 0.018)
+            Color(red: 0.012, green: 0.019, blue: 0.045)
                 .ignoresSafeArea()
             RadialGradient(
-                colors: [Color(red: 0.91, green: 0.025, blue: 0.48).opacity(0.28), .clear],
+                colors: [Color(red: 0.91, green: 0.025, blue: 0.48).opacity(0.16), .clear],
                 center: .topLeading,
                 startRadius: 0,
                 endRadius: 460
             )
             .ignoresSafeArea()
             RadialGradient(
-                colors: [Color(red: 0.74, green: 0.015, blue: 0.42).opacity(0.19), .clear],
+                colors: [Color(red: 0.27, green: 0.36, blue: 0.72).opacity(0.14), .clear],
                 center: .bottomTrailing,
                 startRadius: 0,
                 endRadius: 430
@@ -56,8 +56,6 @@ struct ContentView: View {
             .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                header
-
                 ZStack {
                     switch selectedTab {
                     case .functions:
@@ -92,21 +90,6 @@ struct ContentView: View {
         .repositoryStorePresentation(repositoryStore, patchStore: patchStore)
     }
 
-    private var header: some View {
-        HStack {
-            Image("RoomBrandArtwork")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 132, height: 74)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .accessibilityLabel("ROOM")
-            Spacer()
-        }
-        .padding(.horizontal, 17)
-        .padding(.top, 7)
-        .padding(.bottom, 7)
-    }
-
     private var tabBar: some View {
         HStack(spacing: 8) {
             ForEach(RoomMainTab.allCases) { tab in
@@ -129,21 +112,13 @@ struct ContentView: View {
                     .frame(height: 58)
                     .background {
                         if selectedTab == tab {
-                            RoundedRectangle(
-                                cornerRadius: 16,
-                                style: .continuous
+                            DiscordGlassBackground(
+                                radius: 18,
+                                tint: AppTheme.accent,
+                                focused: true,
+                                fill: 0.22,
+                                stroke: 0.42
                             )
-                            .fill(Color.white.opacity(0.12))
-                            .overlay {
-                                RoundedRectangle(
-                                    cornerRadius: 16,
-                                    style: .continuous
-                                )
-                                .strokeBorder(
-                                    Color.white.opacity(0.18),
-                                    lineWidth: 0.8
-                                )
-                            }
                         }
                     }
                     .contentShape(Rectangle())
@@ -153,7 +128,7 @@ struct ContentView: View {
         }
         .padding(8)
         .background {
-            DiscordGlassBackground(radius: 22, fill: 0.12)
+            DiscordGlassBackground(radius: 28, fill: 0.12, stroke: 0.34)
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -231,8 +206,8 @@ private struct RoomFunctionsScreen: View {
 
     var body: some View {
         RoomCatalogScreen(
-            title: "ROOM",
-            subtitle: "FUNCTIONS",
+            title: "Funções",
+            subtitle: "Personalize sua experiência",
             category: "Funções",
             symbol: "square.grid.2x2.fill",
             items: items
@@ -248,8 +223,8 @@ private struct RoomMatchesScreen: View {
 
     var body: some View {
         RoomCatalogScreen(
-            title: "MATCHES",
-            subtitle: "PARTIDAS",
+            title: "Partidas",
+            subtitle: "Ferramentas para suas partidas",
             category: "Partidas",
             symbol: "gamecontroller.fill",
             items: items
@@ -266,45 +241,59 @@ private struct RoomCatalogScreen: View {
     let symbol: String
     let items: [RoomCatalogItem]
 
+    @AppStorage(AppBannerSelection.storageKey)
+    private var selectedBannerIndex = AppBannerSelection.defaultIndex
+
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 18) {
-                DiscordBannerFrame {
-                    ZStack(alignment: .bottomLeading) {
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.42, green: 0.015, blue: 0.23),
-                                Color(red: 0.16, green: 0.008, blue: 0.09),
-                                Color(red: 0.025, green: 0.006, blue: 0.024)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+            VStack(alignment: .leading, spacing: 20) {
+                DiscordBannerFrame(radius: 28) {
+                    ZStack {
+                        AnimatedGIFView(
+                            resourceName: AppBannerSelection.resourceName(at: selectedBannerIndex),
+                            maximumPixelSize: 960
                         )
 
-                        Image(systemName: symbol)
-                            .font(.system(size: 82, weight: .light))
-                            .foregroundStyle(.white.opacity(0.10))
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                            .padding(.trailing, 24)
-                            .padding(.bottom, 22)
+                        LinearGradient(
+                            colors: [.clear, .black.opacity(0.38)],
+                            startPoint: .center,
+                            endPoint: .bottom
+                        )
 
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(title)
-                                .font(.system(size: 25, weight: .black))
-                                .tracking(2)
-
-                            Text(subtitle)
-                                .font(.system(size: 10, weight: .bold))
-                                .tracking(3)
-                                .foregroundStyle(.white.opacity(0.65))
-                        }
-                        .foregroundStyle(.white)
-                        .padding(20)
+                        Circle()
+                            .fill(AppTheme.accent.opacity(0.16))
+                            .frame(width: 170, height: 170)
+                            .blur(radius: 48)
+                            .offset(x: 145, y: -50)
+                            .blendMode(.screen)
                     }
-                    .frame(height: 155)
+                    .frame(height: 178)
                 }
 
-                DiscordSectionEyebrow(title: category)
+                HStack(alignment: .bottom, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(title.uppercased())
+                            .font(.system(size: 27, weight: .heavy, design: .rounded))
+                            .tracking(0.5)
+                            .foregroundStyle(.white)
+
+                        Text(subtitle)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.58))
+                    }
+
+                    Spacer(minLength: 8)
+
+                    Image(systemName: symbol)
+                        .font(.system(size: 18, weight: .semibold))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(AppTheme.accent)
+                        .frame(width: 46, height: 46)
+                        .background(.white.opacity(0.075), in: Circle())
+                        .overlay {
+                            Circle().strokeBorder(.white.opacity(0.20), lineWidth: 0.8)
+                        }
+                }
 
                 if items.isEmpty {
                     RoomCatalogEmptyState(category: category)
@@ -319,7 +308,7 @@ private struct RoomCatalogScreen: View {
                 }
             }
             .padding(.horizontal, 17)
-            .padding(.top, 8)
+            .padding(.top, 12)
             .padding(.bottom, 24)
         }
     }
@@ -370,7 +359,7 @@ private struct RoomCatalogEmptyState: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 27)
         .padding(.horizontal, 22)
-        .discordGlass(radius: 20)
+        .discordGlass(radius: 22, opacity: 0.15, tint: AppTheme.accent)
     }
 }
 
@@ -381,6 +370,8 @@ private struct RoomInfoScreen: View {
 
     @AppStorage(AppBannerSelection.storageKey)
     private var selectedBannerIndex = AppBannerSelection.defaultIndex
+
+    @State private var showBannerPicker = false
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
@@ -393,26 +384,41 @@ private struct RoomInfoScreen: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Image("RoomBrandArtwork")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 116)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .accessibilityLabel("ROOM")
+                HStack(spacing: 14) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.system(size: 25, weight: .medium))
+                        .foregroundStyle(.white)
+                        .frame(width: 52, height: 52)
+                        .background {
+                            RoundedRectangle(cornerRadius: 17, style: .continuous)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [AppTheme.accent.opacity(0.72), AppTheme.accent.opacity(0.22)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                        }
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 17, style: .continuous)
+                                .strokeBorder(.white.opacity(0.28), lineWidth: 0.8)
+                        }
 
-                    Text("ROOM")
-                        .font(.system(size: 19, weight: .heavy))
-                        .tracking(1.8)
-                        .foregroundStyle(AppTheme.accent)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Sobre o aplicativo")
+                            .font(.system(size: 20, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
 
-                    Text("Informações do aplicativo")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.62))
+                        Text("Informações do dispositivo e preferências")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.58))
+                    }
+
+                    Spacer(minLength: 0)
                 }
-                .padding(14)
-                .discordGlass(radius: 20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .discordGlass(radius: 23, opacity: 0.16, tint: AppTheme.accent)
 
                 DiscordSectionEyebrow(title: "Dispositivo")
 
@@ -440,7 +446,7 @@ private struct RoomInfoScreen: View {
                     )
                 }
                 .padding(.horizontal, 14)
-                .discordGlass(radius: 18)
+                .discordGlass(radius: 20, opacity: 0.14)
 
                 DiscordSectionEyebrow(title: "Aplicativo")
 
@@ -460,16 +466,16 @@ private struct RoomInfoScreen: View {
                     )
                 }
                 .padding(.horizontal, 14)
-                .discordGlass(radius: 18)
+                .discordGlass(radius: 20, opacity: 0.14)
 
                 DiscordSectionEyebrow(title: "GIF do banner")
 
-                Text("Escolha o GIF que aparece no banner da tela inicial.")
+                Text("Escolha qual dos cinco GIFs aparece no banner da tela inicial.")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.white.opacity(0.55))
                     .fixedSize(horizontal: false, vertical: true)
 
-                bannerPicker
+                bannerPickerButton
 
                 DiscordSectionEyebrow(title: "Diagnóstico")
 
@@ -477,97 +483,129 @@ private struct RoomInfoScreen: View {
                     Label("Registros", systemImage: "doc.text.magnifyingglass")
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }
-                .buttonStyle(DiscordGlassButtonStyle(radius: 15))
-
-                Text("ROOM")
-                    .font(.system(size: 10, weight: .bold))
-                    .tracking(2)
-                    .foregroundStyle(AppTheme.accent.opacity(0.65))
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 8)
+                .buttonStyle(DiscordGlassButtonStyle(radius: 18, tint: AppTheme.accent))
             }
             .padding(.horizontal, 17)
-            .padding(.top, 8)
+            .padding(.top, 12)
             .padding(.bottom, 28)
+        }
+        .sheet(isPresented: $showBannerPicker) {
+            RoomBannerPickerScreen(selectedBannerIndex: $selectedBannerIndex)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
         }
     }
 
-    private var bannerPicker: some View {
-        LazyVGrid(
-            columns: [GridItem(.flexible()), GridItem(.flexible())],
-            spacing: 10
-        ) {
-            ForEach(AppBannerSelection.resourceNames.indices, id: \.self) { index in
-                RoomBannerOption(
-                    index: index,
-                    resourceName: AppBannerSelection.resourceName(at: index),
-                    isSelected: AppBannerSelection.normalizedIndex(selectedBannerIndex) == index
-                ) {
-                    UISelectionFeedbackGenerator().selectionChanged()
-                    selectedBannerIndex = index
+    private var bannerPickerButton: some View {
+        Button {
+            DiscordVisualHaptics.tap()
+            showBannerPicker = true
+        } label: {
+            HStack(spacing: 13) {
+                Image(systemName: "photo.stack.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 42, height: 42)
+                    .background(AppTheme.accent.opacity(0.24), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Selecionar GIF do banner")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.white)
+
+                    Text("GIF \(AppBannerSelection.normalizedIndex(selectedBannerIndex) + 1) selecionado")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.56))
                 }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.5))
             }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(10)
-        .discordGlass(radius: 18)
+        .buttonStyle(DiscordGlassButtonStyle(radius: 20, tint: AppTheme.accent))
+        .accessibilityLabel("Selecionar GIF do banner")
+        .accessibilityValue("GIF \(AppBannerSelection.normalizedIndex(selectedBannerIndex) + 1) selecionado")
     }
 }
 
-private struct RoomBannerOption: View {
-    let index: Int
-    let resourceName: String
-    let isSelected: Bool
-    let onSelect: () -> Void
+private struct RoomBannerPickerScreen: View {
+    @Binding var selectedBannerIndex: Int
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Button(action: onSelect) {
-            VStack(alignment: .leading, spacing: 8) {
-                ZStack(alignment: .topTrailing) {
-                    AnimatedGIFView(
-                        resourceName: resourceName,
-                        maximumPixelSize: 240
-                    )
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 82)
-                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .strokeBorder(.white.opacity(0.12), lineWidth: 0.8)
-                    }
+        NavigationStack {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Escolha um dos cinco GIFs enviados para o banner.")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.62))
+                        .padding(.bottom, 4)
 
-                    if isSelected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .padding(6)
-                            .background(.black.opacity(0.55), in: Circle())
-                            .padding(6)
+                    ForEach(AppBannerSelection.resourceNames.indices, id: \.self) { index in
+                        let isSelected = AppBannerSelection.normalizedIndex(selectedBannerIndex) == index
+
+                        Button {
+                            UISelectionFeedbackGenerator().selectionChanged()
+                            selectedBannerIndex = index
+                            dismiss()
+                        } label: {
+                            HStack(spacing: 14) {
+                                Text(String(format: "%02d", index + 1))
+                                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                                    .foregroundStyle(isSelected ? .white : .white.opacity(0.7))
+                                    .frame(width: 42, height: 42)
+                                    .background(AppTheme.accent.opacity(isSelected ? 0.42 : 0.15), in: Circle())
+
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("GIF \(index + 1)")
+                                        .font(.system(size: 14, weight: .bold))
+                                        .foregroundStyle(.white)
+
+                                    Text(isSelected ? "Em uso no banner" : "Toque para selecionar")
+                                        .font(.system(size: 11, weight: .medium))
+                                        .foregroundStyle(.white.opacity(0.56))
+                                }
+
+                                Spacer(minLength: 8)
+
+                                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                    .font(.system(size: 20, weight: .medium))
+                                    .foregroundStyle(isSelected ? AppTheme.accent : .white.opacity(0.34))
+                            }
+                            .padding(14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                        .discordGlass(
+                            radius: 20,
+                            opacity: isSelected ? 0.22 : 0.13,
+                            tint: AppTheme.accent,
+                            focused: isSelected
+                        )
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
                 }
-
-                Text("GIF \(index + 1)")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 18)
+                .padding(.top, 18)
+                .padding(.bottom, 28)
             }
-            .padding(8)
-            .background(
-                AppTheme.accent.opacity(isSelected ? 0.22 : 0.045),
-                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(
-                        AppTheme.accent.opacity(isSelected ? 0.80 : 0.18),
-                        lineWidth: isSelected ? 1.4 : 0.8
-                    )
+            .background(AppTheme.pageBackground.ignoresSafeArea())
+            .navigationTitle("Escolher banner")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Fechar") { dismiss() }
+                        .foregroundStyle(AppTheme.accent)
+                }
             }
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Banner GIF \(index + 1)")
-        .accessibilityValue(isSelected ? "Selecionado" : "Disponível")
-        .accessibilityHint("Seleciona este GIF para o banner da tela inicial.")
+        .preferredColorScheme(.dark)
     }
 }
 

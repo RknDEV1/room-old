@@ -12,13 +12,13 @@ enum AppColorTheme {
 
     var accent: Color { Color(red: 1.0, green: 0.13, blue: 0.70) }
 
-    var pageBackground: Color { Color(red: 0.014, green: 0.006, blue: 0.018) }
+    var pageBackground: Color { Color(red: 0.012, green: 0.019, blue: 0.045) }
 
-    var cardBackground: Color { Color(red: 0.062, green: 0.008, blue: 0.044) }
+    var cardBackground: Color { Color(red: 0.052, green: 0.066, blue: 0.105) }
 
-    var secondarySurface: Color { Color(red: 0.094, green: 0.011, blue: 0.067) }
+    var secondarySurface: Color { Color(red: 0.078, green: 0.094, blue: 0.145) }
 
-    var border: Color { Color(red: 1.0, green: 0.16, blue: 0.70).opacity(0.22) }
+    var border: Color { Color.white.opacity(0.17) }
 }
 
 enum AppTheme {
@@ -182,21 +182,30 @@ struct AppLogo: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Group {
-            if let icon = UIImage(named: "RoomBrandIcon") {
-                Image(uiImage: icon)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Image(systemName: "sparkles")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(AppTheme.accent)
-            }
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            AppTheme.accent.opacity(0.84),
+                            Color(red: 0.30, green: 0.23, blue: 0.62).opacity(0.72)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            Image(systemName: "sparkles")
+                .font(.system(size: size * 0.43, weight: .semibold))
+                .foregroundStyle(.white)
+                .shadow(color: .white.opacity(0.38), radius: 8, x: 0, y: 0)
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.25, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+                .strokeBorder(.white.opacity(0.30), lineWidth: 0.8)
+        }
         .accessibilityHidden(true)
     }
 }

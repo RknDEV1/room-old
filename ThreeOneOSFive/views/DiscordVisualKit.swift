@@ -52,18 +52,18 @@ struct DiscordGlassBackground: View {
     private func glass<S: Shape>(shape: S) -> some View {
         ZStack {
             shape.fill(.ultraThinMaterial)
-            shape.fill(Color(red: 0.072, green: 0.008, blue: 0.045).opacity(0.58))
+            shape.fill(Color(red: 0.025, green: 0.038, blue: 0.078).opacity(0.34))
 
             if let tint {
-                shape.fill(tint.opacity(focused ? 0.18 : 0.08))
+                shape.fill(tint.opacity(focused ? 0.16 : 0.045))
             }
 
             shape.fill(
                 LinearGradient(
                     colors: [
-                        AppTheme.accent.opacity(focused ? max(fill, 0.19) : max(fill * 0.42, 0.06)),
+                        AppTheme.accent.opacity(focused ? max(fill * 0.78, 0.16) : max(fill * 0.18, 0.025)),
                         .clear,
-                        .white.opacity(fill * 0.22)
+                        .white.opacity(fill * 0.30)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -73,7 +73,8 @@ struct DiscordGlassBackground: View {
             shape.fill(
                 LinearGradient(
                     colors: [
-                        .white.opacity(focused ? 0.16 : 0.10),
+                        .white.opacity(focused ? 0.24 : 0.14),
+                        .white.opacity(0.025),
                         .clear
                     ],
                     startPoint: .top,
@@ -82,7 +83,15 @@ struct DiscordGlassBackground: View {
             )
 
             shape.stroke(
-                AppTheme.accent.opacity(focused ? 0.68 : max(stroke * 0.78, 0.12)),
+                LinearGradient(
+                    colors: [
+                        .white.opacity(focused ? 0.48 : 0.27),
+                        .white.opacity(0.07),
+                        AppTheme.accent.opacity(focused ? 0.48 : max(stroke * 0.42, 0.08))
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
                 lineWidth: focused ? 1.1 : 0.7
             )
 
@@ -92,10 +101,10 @@ struct DiscordGlassBackground: View {
         }
         .compositingGroup()
         .shadow(
-            color: .black.opacity(focused ? 0.34 : 0.22),
-            radius: focused ? 18 : 14,
+            color: .black.opacity(focused ? 0.40 : 0.27),
+            radius: focused ? 22 : 16,
             x: 0,
-            y: focused ? 8 : 6
+            y: focused ? 10 : 7
         )
     }
 }
@@ -193,9 +202,9 @@ struct DiscordBannerFrame<Content: View>: View {
                 .strokeBorder(
                     LinearGradient(
                         colors: [
-                            AppTheme.accent.opacity(0.56),
-                            .white.opacity(0.05),
-                            AppTheme.accent.opacity(0.24)
+                            .white.opacity(0.42),
+                            .white.opacity(0.06),
+                            AppTheme.accent.opacity(0.36)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
