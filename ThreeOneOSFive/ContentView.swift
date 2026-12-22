@@ -216,17 +216,8 @@ private struct RoomCatalogItem: Identifiable {
 // MARK: - Funções
 
 private struct RoomFunctionsScreen: View {
-    // Os itens oficiais serão adicionados futuramente a partir do ZIP fornecido.
-    private let items: [RoomCatalogItem] = []
-
     var body: some View {
-        RoomCatalogScreen(
-            title: "Funções",
-            subtitle: "Personalize sua experiência",
-            category: "Funções",
-            symbol: "square.grid.2x2.fill",
-            items: items
-        )
+        PatchFunctionsCatalogView()
     }
 }
 

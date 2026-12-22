@@ -502,7 +502,7 @@ private struct PatchProjectRow: View {
         HStack(spacing: 12) {
             AppRowIcon(systemName: item.isLocked ? "lock.doc.fill" : "shippingbox.fill")
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.project?.name ?? language.text("patch.locked_project"))
+                Text(displayName)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(2)
@@ -534,6 +534,14 @@ private struct PatchProjectRow: View {
         .frame(minHeight: 44)
     }
 
+    private var displayName: String {
+        if let name = item.project?.name, !name.isEmpty {
+            return name
+        }
+        let filename = item.packageURL.deletingPathExtension().lastPathComponent
+        return filename.isEmpty ? language.text("patch.locked_project") : filename
+    }
+
     private var rowDetail: String {
         if item.isLocked {
             return language.text("patch.tap_to_unlock")
@@ -547,6 +555,164 @@ private struct PatchProjectRow: View {
                 : "patch.rules_count",
             Int64((item.project?.rules.count ?? 0) + (item.project?.directories.count ?? 0))
         )
+    }
+}
+
+struct PatchFunctionsCatalogView: View {
+    @Environment(\.appLanguage) private var language
+    @EnvironmentObject private var store: PatchProjectStore
+    @AppStorage("room.functions.antenna-variants")
+    private var antennaVariantsEnabled = false
+    @State private var showImporter = false
+
+    private let standardAntennaNames: Set<String> = ["hspeito", "hsantena"]
+    private let combinedAntennaNames: Set<String> = [
+        "hspeitoantena",
+        "hspescocoantena"
+    ]
+
+    private var visibleItems: [PatchLibraryItem] {
+        let namesToHide = antennaVariantsEnabled
+            ? standardAntennaNames
+            : combinedAntennaNames
+        return store.items.filter { item in
+            !namesToHide.contains(normalizedName(for: item))
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Toggle(isOn: $antennaVariantsEnabled) {
+                        Label("Antena", systemImage: "antenna.radiowaves.left.and.right")
+                    }
+                    .tint(AppTheme.accent)
+                } footer: {
+                    Text(antennaVariantsEnabled
+                        ? "Mostrando HS Peito + Antena e HS Pescoço + Antena no lugar das opções padrão."
+                        : "Ative para mostrar as versões HS Peito + Antena e HS Pescoço + Antena.")
+                }
+
+                if store.isBusy && store.items.isEmpty {
+                    Section {
+                        ProgressView(language.text("installed.loading"))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 20)
+                    }
+                } else if store.items.isEmpty {
+                    Section {
+                        emptyState
+                    }
+                } else if visibleItems.isEmpty {
+                    Section {
+                        Text("Nenhum patch correspondente ao modo Antena está importado.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 8)
+                    }
+                } else {
+                    Section(language.text("patch.title")) {
+                        ForEach(visibleItems) { item in
+                            itemRow(item)
+                        }
+                    } footer: {
+                        Text("Ao ativar, o estado original é salvo automaticamente. Use Restaurar no detalhe para reverter.")
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(AppTheme.pageBackground)
+            .navigationTitle("Funções")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        showImporter = true
+                    } label: {
+                        if store.isBusy {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "plus")
+                        }
+                    }
+                    .disabled(store.isBusy)
+                    .accessibilityLabel(language.text("patch.add"))
+                }
+            }
+            .sheet(isPresented: $showImporter) {
+                FileDocumentPicker(
+                    allowedContentTypes: PatchPackagePickerPolicy.allowedContentTypes,
+                    copiesSelectedDocument: PatchPackagePickerPolicy.copiesSelectedDocument,
+                    allowsMultipleSelection: false,
+                    onSelection: { result in
+                        showImporter = false
+                        if case .success(let urls) = result, let url = urls.first {
+                            store.importPackage(at: url)
+                        }
+                    },
+                    onCancel: {
+                        showImporter = false
+                    }
+                )
+                .ignoresSafeArea()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func itemRow(_ item: PatchLibraryItem) -> some View {
+        if item.isLocked {
+            Button {
+                store.requestUnlock(for: item)
+            } label: {
+                PatchProjectRow(item: item, language: language)
+            }
+            .buttonStyle(.plain)
+        } else {
+            NavigationLink {
+                PatchProjectDetailView(store: store, projectID: item.id)
+            } label: {
+                PatchProjectRow(item: item, language: language)
+            }
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 13) {
+            Image(systemName: "shippingbox")
+                .font(.system(size: 27, weight: .medium))
+                .foregroundStyle(AppTheme.accent)
+
+            Text("Nenhum patch importado")
+                .font(.headline)
+
+            Text("Importe um pacote de patch para ativá-lo com backup e opção de restauração.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            Button {
+                showImporter = true
+            } label: {
+                Label(language.text("patch.import"), systemImage: "square.and.arrow.down")
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(AppTheme.accent)
+            .disabled(store.isBusy)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+    }
+
+    private func normalizedName(for item: PatchLibraryItem) -> String {
+        let name = item.project?.name
+            ?? item.packageURL.deletingPathExtension().lastPathComponent
+        return name
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .filter { $0.isLetter || $0.isNumber }
     }
 }
 
