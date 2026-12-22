@@ -37,49 +37,54 @@ struct ContentView: View {
     @State private var swipeDirection: CGFloat = 1
 
     var body: some View {
-        ZStack {
-            Color(red: 0.012, green: 0.019, blue: 0.045)
-                .ignoresSafeArea()
-            RadialGradient(
-                colors: [Color(red: 0.91, green: 0.025, blue: 0.48).opacity(0.16), .clear],
-                center: .topLeading,
-                startRadius: 0,
-                endRadius: 460
-            )
-            .ignoresSafeArea()
-            RadialGradient(
-                colors: [Color(red: 0.27, green: 0.36, blue: 0.72).opacity(0.14), .clear],
-                center: .bottomTrailing,
-                startRadius: 0,
-                endRadius: 430
-            )
-            .ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                ZStack {
-                    switch selectedTab {
-                    case .functions:
-                        RoomFunctionsScreen()
-                    case .matches:
-                        RoomMatchesScreen()
-                    case .info:
-                        RoomInfoScreen(onOpenLogs: { showLogs = true })
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .id(selectedTab)
-                .transition(
-                    .asymmetric(
-                        insertion: .offset(x: swipeDirection * 35)
-                            .combined(with: .opacity),
-                        removal: .offset(x: -swipeDirection * 35)
-                            .combined(with: .opacity)
-                    )
+        GeometryReader { geometry in
+            ZStack {
+                Color(red: 0.012, green: 0.019, blue: 0.045)
+                    .ignoresSafeArea()
+                RadialGradient(
+                    colors: [Color(red: 0.91, green: 0.025, blue: 0.48).opacity(0.16), .clear],
+                    center: .topLeading,
+                    startRadius: 0,
+                    endRadius: 460
                 )
+                .ignoresSafeArea()
+                RadialGradient(
+                    colors: [Color(red: 0.27, green: 0.36, blue: 0.72).opacity(0.14), .clear],
+                    center: .bottomTrailing,
+                    startRadius: 0,
+                    endRadius: 430
+                )
+                .ignoresSafeArea()
 
-                tabBar
+                VStack(spacing: 0) {
+                    ZStack {
+                        switch selectedTab {
+                        case .functions:
+                            RoomFunctionsScreen()
+                        case .matches:
+                            RoomMatchesScreen()
+                        case .info:
+                            RoomInfoScreen(onOpenLogs: { showLogs = true })
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .id(selectedTab)
+                    .transition(
+                        .asymmetric(
+                            insertion: .offset(x: swipeDirection * 35)
+                                .combined(with: .opacity),
+                            removal: .offset(x: -swipeDirection * 35)
+                                .combined(with: .opacity)
+                        )
+                    )
+
+                    tabBar
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
             }
+            .frame(width: geometry.size.width, height: geometry.size.height)
         }
+        .background(AppTheme.pageBackground.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .tint(AppTheme.accent)
         .simultaneousGesture(pagingGesture)
@@ -251,7 +256,8 @@ private struct RoomCatalogScreen: View {
                     ZStack {
                         AnimatedGIFView(
                             resourceName: AppBannerSelection.resourceName(at: selectedBannerIndex),
-                            maximumPixelSize: 960
+                            maximumPixelSize: 960,
+                            contentMode: .scaleAspectFill
                         )
 
                         LinearGradient(
@@ -267,7 +273,9 @@ private struct RoomCatalogScreen: View {
                             .offset(x: 145, y: -50)
                             .blendMode(.screen)
                     }
-                    .frame(height: 178)
+                    .frame(maxWidth: .infinity)
+                    .aspectRatio(2.0, contentMode: .fit)
+                    .clipped()
                 }
 
                 HStack(alignment: .bottom, spacing: 14) {
@@ -311,6 +319,7 @@ private struct RoomCatalogScreen: View {
             .padding(.top, 12)
             .padding(.bottom, 24)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
