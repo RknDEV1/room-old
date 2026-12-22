@@ -261,7 +261,7 @@ private struct RoomCatalogScreen: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 16) {
                 DiscordBannerFrame(radius: 28) {
                     ZStack {
                         AnimatedGIFView(
@@ -284,7 +284,7 @@ private struct RoomCatalogScreen: View {
                             .blendMode(.screen)
                     }
                     .frame(maxWidth: .infinity)
-                    .aspectRatio(2.0, contentMode: .fit)
+                    .aspectRatio(1.82, contentMode: .fit)
                     .clipped()
                 }
 
@@ -386,12 +386,12 @@ private struct RoomCatalogEmptyState: View {
 
 private struct RoomInfoScreen: View {
     let onOpenLogs: () -> Void
+    @EnvironmentObject private var appState: AppState
 
     @AppStorage(AppBannerSelection.storageKey)
     private var selectedBannerIndex = AppBannerSelection.defaultIndex
 
     @State private var showBannerPicker = false
-    @State private var showPatchManager = false
 
     private var minimumOSVersion: String {
         let version = Bundle.main.infoDictionary?["MinimumOSVersion"] as? String ?? "16.0"
@@ -405,6 +405,26 @@ private struct RoomInfoScreen: View {
             OperatingSystemVersion(majorVersion: 16, minorVersion: 0, patchVersion: 0)
         )
         return supportedDevice && supportedOS
+    }
+
+    private var isExploitCompatible: Bool {
+        appState.kernelExploitApplicable
+    }
+
+    private var exploitExecutionStatus: String {
+        guard isExploitCompatible else { return "Não compatível" }
+        if appState.kernelExploitRunning { return "Executando…" }
+
+        switch appState.exploitStatus {
+        case .notStarted:
+            return "Pronto para iniciar"
+        case .success(let method):
+            return "Ativo · \(method)"
+        case .failed(_, _):
+            return "Falha ao executar"
+        case .unsupported(_):
+            return "Não compatível"
+        }
     }
 
     var body: some View {
@@ -431,11 +451,11 @@ private struct RoomInfoScreen: View {
                         }
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Compatibilidade e patches")
+                        Text("Compatibilidade")
                             .font(.system(size: 20, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
 
-                        Text("Compatibilidade do dispositivo e patches")
+                        Text("Dispositivo e exploit")
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.white.opacity(0.58))
                     }
@@ -502,14 +522,27 @@ private struct RoomInfoScreen: View {
                 .padding(.horizontal, 14)
                 .discordGlass(radius: 20, opacity: 0.14)
 
-                DiscordSectionEyebrow(title: "Patches")
+                DiscordSectionEyebrow(title: "Exploit")
 
-                Text("ROOM está pronto para receber pacotes de patch .3105 por arquivo ou link compatível.")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 0) {
+                    RoomInfoRow(
+                        symbol: isExploitCompatible ? "checkmark.shield.fill" : "xmark.shield.fill",
+                        title: "Compatibilidade",
+                        value: isExploitCompatible ? "Compatível" : "Não compatível",
+                        valueColor: isExploitCompatible ? AppTheme.accent : .white.opacity(0.65)
+                    )
 
-                patchManagerButton
+                    Divider().overlay(.white.opacity(0.08))
+
+                    RoomInfoRow(
+                        symbol: appState.exploitStatus.isSuccess ? "bolt.fill" : "shield.lefthalf.filled",
+                        title: "Estado",
+                        value: exploitExecutionStatus,
+                        valueColor: appState.exploitStatus.isSuccess ? AppTheme.accent : .white
+                    )
+                }
+                .padding(.horizontal, 14)
+                .discordGlass(radius: 20, opacity: 0.14)
 
                 DiscordSectionEyebrow(title: "GIF do banner")
 
@@ -573,45 +606,6 @@ private struct RoomInfoScreen: View {
         .buttonStyle(DiscordGlassButtonStyle(radius: 20, tint: AppTheme.accent))
         .accessibilityLabel("Selecionar GIF do banner")
         .accessibilityValue("GIF \(AppBannerSelection.normalizedIndex(selectedBannerIndex) + 1) selecionado")
-    }
-
-    private var patchManagerButton: some View {
-        Button {
-            DiscordVisualHaptics.tap()
-            showPatchManager = true
-        } label: {
-            HStack(spacing: 13) {
-                Image(systemName: "shippingbox.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 42, height: 42)
-                    .background(AppTheme.accent.opacity(0.24), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Abrir biblioteca de patches")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.white)
-
-                    Text("Importar e gerenciar patches recebidos")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.56))
-                }
-
-                Spacer(minLength: 8)
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.5))
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .buttonStyle(DiscordGlassButtonStyle(radius: 20, tint: AppTheme.accent))
-        .sheet(isPresented: $showPatchManager) {
-            PatchProjectsView(onOpenLogs: onOpenLogs)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-        }
     }
 }
 
@@ -729,6 +723,7 @@ private struct RoomInfoRow: View {
     let symbol: String
     let title: String
     let value: String
+    var valueColor: Color = .white
 
     var body: some View {
         HStack(spacing: 12) {
@@ -745,7 +740,7 @@ private struct RoomInfoRow: View {
 
             Text(value)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(valueColor)
                 .lineLimit(1)
         }
         .padding(.vertical, 15)
