@@ -93,6 +93,10 @@ struct ContentView: View {
         }
         .patchStorePresentation(patchStore)
         .repositoryStorePresentation(repositoryStore, patchStore: patchStore)
+        .onAppear(perform: consumeExternalPatchImport)
+        .onChange(of: patchDraftCoordinator.importRequest?.id) { _ in
+            consumeExternalPatchImport()
+        }
     }
 
     private var tabBar: some View {
@@ -189,6 +193,12 @@ struct ContentView: View {
         ) {
             selectedTab = tab
         }
+    }
+
+    private func consumeExternalPatchImport() {
+        guard let request = patchDraftCoordinator.importRequest else { return }
+        patchDraftCoordinator.clearImport()
+        patchStore.importPackage(from: request.source)
     }
 
 }
@@ -381,13 +391,20 @@ private struct RoomInfoScreen: View {
     private var selectedBannerIndex = AppBannerSelection.defaultIndex
 
     @State private var showBannerPicker = false
+    @State private var showPatchManager = false
 
-    private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
+    private var minimumOSVersion: String {
+        let version = Bundle.main.infoDictionary?["MinimumOSVersion"] as? String ?? "16.0"
+        return "iOS \(version) ou posterior"
     }
 
-    private var buildNumber: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—"
+    private var isDeviceCompatible: Bool {
+        let idiom = UIDevice.current.userInterfaceIdiom
+        let supportedDevice = idiom == .phone || idiom == .pad
+        let supportedOS = ProcessInfo.processInfo.isOperatingSystemAtLeast(
+            OperatingSystemVersion(majorVersion: 16, minorVersion: 0, patchVersion: 0)
+        )
+        return supportedDevice && supportedOS
     }
 
     var body: some View {
@@ -414,11 +431,11 @@ private struct RoomInfoScreen: View {
                         }
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Sobre o aplicativo")
+                        Text("Compatibilidade e patches")
                             .font(.system(size: 20, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
 
-                        Text("Informações do dispositivo e preferências")
+                        Text("Compatibilidade do dispositivo e patches")
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.white.opacity(0.58))
                     }
@@ -457,25 +474,42 @@ private struct RoomInfoScreen: View {
                 .padding(.horizontal, 14)
                 .discordGlass(radius: 20, opacity: 0.14)
 
-                DiscordSectionEyebrow(title: "Aplicativo")
+                DiscordSectionEyebrow(title: "Compatibilidade")
 
                 VStack(spacing: 0) {
                     RoomInfoRow(
-                        symbol: "app",
-                        title: "Versão",
-                        value: appVersion
+                        symbol: "iphone.and.ipad",
+                        title: "Dispositivos suportados",
+                        value: "iPhone e iPad"
                     )
 
                     Divider().overlay(.white.opacity(0.08))
 
                     RoomInfoRow(
-                        symbol: "number",
-                        title: "Build",
-                        value: buildNumber
+                        symbol: "gearshape",
+                        title: "Sistema mínimo",
+                        value: minimumOSVersion
+                    )
+
+                    Divider().overlay(.white.opacity(0.08))
+
+                    RoomInfoRow(
+                        symbol: isDeviceCompatible ? "checkmark.shield.fill" : "xmark.shield.fill",
+                        title: "Este dispositivo",
+                        value: isDeviceCompatible ? "Compatível" : "Não compatível"
                     )
                 }
                 .padding(.horizontal, 14)
                 .discordGlass(radius: 20, opacity: 0.14)
+
+                DiscordSectionEyebrow(title: "Patches")
+
+                Text("ROOM está pronto para receber pacotes de patch .3105 por arquivo ou link compatível.")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .fixedSize(horizontal: false, vertical: true)
+
+                patchManagerButton
 
                 DiscordSectionEyebrow(title: "GIF do banner")
 
@@ -539,6 +573,45 @@ private struct RoomInfoScreen: View {
         .buttonStyle(DiscordGlassButtonStyle(radius: 20, tint: AppTheme.accent))
         .accessibilityLabel("Selecionar GIF do banner")
         .accessibilityValue("GIF \(AppBannerSelection.normalizedIndex(selectedBannerIndex) + 1) selecionado")
+    }
+
+    private var patchManagerButton: some View {
+        Button {
+            DiscordVisualHaptics.tap()
+            showPatchManager = true
+        } label: {
+            HStack(spacing: 13) {
+                Image(systemName: "shippingbox.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 42, height: 42)
+                    .background(AppTheme.accent.opacity(0.24), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Abrir biblioteca de patches")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.white)
+
+                    Text("Importar e gerenciar patches recebidos")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.56))
+                }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.5))
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(DiscordGlassButtonStyle(radius: 20, tint: AppTheme.accent))
+        .sheet(isPresented: $showPatchManager) {
+            PatchProjectsView(onOpenLogs: onOpenLogs)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
     }
 }
 
