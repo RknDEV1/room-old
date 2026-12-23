@@ -247,78 +247,59 @@ private struct RoomCatalogScreen: View {
     let symbol: String
     let items: [RoomCatalogItem]
 
-    @AppStorage(AppBannerSelection.storageKey)
-    private var selectedBannerIndex = AppBannerSelection.defaultIndex
-
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 16) {
-                DiscordBannerFrame(radius: 28) {
-                    ZStack {
-                        AnimatedGIFView(
-                            resourceName: AppBannerSelection.resourceName(at: selectedBannerIndex),
-                            maximumPixelSize: 960,
-                            contentMode: .scaleAspectFill
-                        )
+        GeometryReader { geometry in
+            let contentWidth = min(max(geometry.size.width - 34, 0), 520)
+            let bannerHeight = min(max(contentWidth / 1.9, 150), 210)
 
-                        LinearGradient(
-                            colors: [.clear, .black.opacity(0.38)],
-                            startPoint: .center,
-                            endPoint: .bottom
-                        )
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 16) {
+                    RoomBannerArtwork(height: bannerHeight, radius: 28)
 
-                        Circle()
-                            .fill(AppTheme.accent.opacity(0.16))
-                            .frame(width: 170, height: 170)
-                            .blur(radius: 48)
-                            .offset(x: 145, y: -50)
-                            .blendMode(.screen)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .aspectRatio(1.82, contentMode: .fit)
-                    .clipped()
-                }
+                    HStack(alignment: .bottom, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(title.uppercased())
+                                .font(.system(size: 27, weight: .heavy, design: .rounded))
+                                .tracking(0.5)
+                                .foregroundStyle(.white)
 
-                HStack(alignment: .bottom, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(title.uppercased())
-                            .font(.system(size: 27, weight: .heavy, design: .rounded))
-                            .tracking(0.5)
-                            .foregroundStyle(.white)
-
-                        Text(subtitle)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.58))
-                    }
-
-                    Spacer(minLength: 8)
-
-                    Image(systemName: symbol)
-                        .font(.system(size: 18, weight: .semibold))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(AppTheme.accent)
-                        .frame(width: 46, height: 46)
-                        .background(.white.opacity(0.075), in: Circle())
-                        .overlay {
-                            Circle().strokeBorder(.white.opacity(0.20), lineWidth: 0.8)
+                            Text(subtitle)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.58))
                         }
-                }
 
-                if items.isEmpty {
-                    RoomCatalogEmptyState(category: category)
-                } else {
-                    ForEach(items) { item in
-                        RoomPlaceholderCard(
-                            symbol: item.symbol,
-                            title: item.name,
-                            subtitle: item.description
-                        )
+                        Spacer(minLength: 8)
+
+                        Image(systemName: symbol)
+                            .font(.system(size: 18, weight: .semibold))
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(AppTheme.accent)
+                            .frame(width: 46, height: 46)
+                            .background(.white.opacity(0.075), in: Circle())
+                            .overlay {
+                                Circle().strokeBorder(.white.opacity(0.20), lineWidth: 0.8)
+                            }
+                    }
+
+                    if items.isEmpty {
+                        RoomCatalogEmptyState(category: category)
+                    } else {
+                        ForEach(items) { item in
+                            RoomPlaceholderCard(
+                                symbol: item.symbol,
+                                title: item.name,
+                                subtitle: item.description
+                            )
+                        }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(width: contentWidth)
+                .padding(.top, 12)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 17)
-            .padding(.top, 12)
-            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

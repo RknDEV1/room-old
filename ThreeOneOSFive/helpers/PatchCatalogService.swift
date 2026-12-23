@@ -12,6 +12,35 @@ struct PatchCatalogItem: Identifiable {
     var id: UUID { project.id }
 }
 
+private enum PatchCatalogLoadingFailure: Error {
+    case resourcesMissing
+    case manifestUnreadable
+    case manifestInvalid
+    case packageUnreadable(String)
+    case packageFormatInvalid(String)
+    case keyMismatch(String)
+    case packageValidationFailed(String)
+
+    var userMessage: String {
+        switch self {
+        case .resourcesMissing:
+            return "Os recursos do catálogo não foram encontrados nesta instalação."
+        case .manifestUnreadable:
+            return "Não foi possível ler o manifesto incluído com o catálogo."
+        case .manifestInvalid:
+            return "O manifesto incluído tem um formato incompatível."
+        case .packageUnreadable(let filename):
+            return "Não foi possível ler o recurso \(filename)."
+        case .packageFormatInvalid(let filename):
+            return "O recurso \(filename) não passou pela leitura do formato."
+        case .keyMismatch(let filename):
+            return "A chave local de \(filename) não corresponde ao pacote."
+        case .packageValidationFailed(let filename):
+            return "O recurso \(filename) não passou pela validação do app."
+        }
+    }
+}
+
 enum PatchCatalogService {
     private struct Definition {
         let filename: String
@@ -61,34 +90,67 @@ enum PatchCatalogService {
 
     static func load() throws -> [PatchCatalogItem] {
         guard let resourcesURL = Bundle.main.resourceURL else {
-            throw PatchPackageError.unsupportedFormat
+            throw PatchCatalogLoadingFailure.resourcesMissing
         }
         let folderURL = resourcesURL.appendingPathComponent("PatchCatalog", isDirectory: true)
         let manifestURL = folderURL.appendingPathComponent("PatchCatalogKeys.plist")
         guard FileManager.default.fileExists(atPath: folderURL.path),
               FileManager.default.fileExists(atPath: manifestURL.path) else {
-            throw PatchPackageError.unsupportedFormat
+            throw PatchCatalogLoadingFailure.resourcesMissing
         }
 
-        let manifestData = try Data(contentsOf: manifestURL)
-        guard let keys = try PropertyListSerialization.propertyList(
-            from: manifestData,
-            options: [],
-            format: nil
-        ) as? [String: Data] else {
-            throw PatchPackageError.invalidProject
+        let manifestData: Data
+        do {
+            manifestData = try Data(contentsOf: manifestURL)
+        } catch {
+            throw PatchCatalogLoadingFailure.manifestUnreadable
+        }
+
+        let keys: [String: Data]
+        do {
+            guard let parsedKeys = try PropertyListSerialization.propertyList(
+                from: manifestData,
+                options: [],
+                format: nil
+            ) as? [String: Data] else {
+                throw PatchCatalogLoadingFailure.manifestInvalid
+            }
+            keys = parsedKeys
+        } catch let failure as PatchCatalogLoadingFailure {
+            throw failure
+        } catch {
+            throw PatchCatalogLoadingFailure.manifestInvalid
         }
 
         return try definitions.map { definition in
             let packageURL = folderURL.appendingPathComponent(definition.filename)
-            let data = try Data(contentsOf: packageURL, options: .mappedIfSafe)
-            let summary = try PatchPackageCodec.inspect(data)
+            let data: Data
+            do {
+                data = try Data(contentsOf: packageURL, options: .mappedIfSafe)
+            } catch {
+                throw PatchCatalogLoadingFailure.packageUnreadable(definition.filename)
+            }
+
+            let summary: PatchPackageSummary
+            do {
+                summary = try PatchPackageCodec.inspect(data)
+            } catch {
+                throw PatchCatalogLoadingFailure.packageFormatInvalid(definition.filename)
+            }
+
             guard let contentKey = keys[definition.filename],
                   contentKey.count == 32,
                   Data(SHA256.hash(data: contentKey)) == summary.keyFingerprint else {
-                throw PatchPackageError.invalidPasswordOrCorruptedPackage
+                throw PatchCatalogLoadingFailure.keyMismatch(definition.filename)
             }
-            let decoded = try PatchPackageCodec.decode(data, contentKey: contentKey)
+
+            let decoded: DecodedPatchPackage
+            do {
+                decoded = try PatchPackageCodec.decode(data, contentKey: contentKey)
+            } catch {
+                throw PatchCatalogLoadingFailure.packageValidationFailed(definition.filename)
+            }
+
             return PatchCatalogItem(
                 project: decoded.project,
                 displayName: definition.displayName,
@@ -129,6 +191,29 @@ private struct PatchFunctionsCatalogScreen: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    VStack(alignment: .leading, spacing: 12) {
+                        RoomBannerArtwork()
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("CATÁLOGO DE FUNÇÕES")
+                                .font(.system(size: 10, weight: .heavy))
+                                .tracking(1.7)
+                                .foregroundStyle(AppTheme.accent)
+
+                            Text("Ative uma função com backup e restauração protegidos.")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.62))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.horizontal, 2)
+                    }
+                    .padding(.vertical, 4)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 10, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                }
+
                 Section {
                     Toggle(isOn: Binding(
                         get: { antennaVariantsEnabled },
@@ -222,7 +307,8 @@ private struct PatchFunctionsCatalogScreen: View {
             activeIDs = restoredActiveIDs
             isLoading = false
         } catch {
-            loadError = "Não foi possível carregar os patches compartilhados. Verifique a conexão e tente novamente."
+            loadError = (error as? PatchCatalogLoadingFailure)?.userMessage
+                ?? "O catálogo incluído no app não pôde ser carregado. Tente novamente."
             isLoading = false
         }
     }

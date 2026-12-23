@@ -225,6 +225,59 @@ enum AppBannerSelection {
     }
 }
 
+struct RoomBannerArtwork: View {
+    @AppStorage(AppBannerSelection.storageKey)
+    private var selectedBannerIndex = AppBannerSelection.defaultIndex
+
+    var aspectRatio: CGFloat = 1.82
+    var height: CGFloat? = nil
+    var radius: CGFloat = 26
+
+    private var artwork: some View {
+        ZStack {
+            AnimatedGIFView(
+                resourceName: AppBannerSelection.resourceName(at: selectedBannerIndex),
+                maximumPixelSize: 960,
+                contentMode: .scaleAspectFill
+            )
+
+            LinearGradient(
+                colors: [.clear, .black.opacity(0.38)],
+                startPoint: .center,
+                endPoint: .bottom
+            )
+
+            Circle()
+                .fill(AppTheme.accent.opacity(0.16))
+                .frame(width: 170, height: 170)
+                .blur(radius: 48)
+                .offset(x: 145, y: -50)
+                .blendMode(.screen)
+        }
+    }
+
+    var body: some View {
+        Group {
+            if let height {
+                DiscordBannerFrame(radius: radius) {
+                    artwork
+                        .frame(maxWidth: .infinity)
+                        .frame(height: height)
+                        .clipped()
+                }
+            } else {
+                DiscordBannerFrame(radius: radius) {
+                    artwork
+                        .frame(maxWidth: .infinity)
+                        .aspectRatio(aspectRatio, contentMode: .fit)
+                        .clipped()
+                }
+            }
+        }
+        .accessibilityLabel("Banner animado selecionado")
+    }
+}
+
 /// Renders an embedded GIF while keeping frame decoding off the main thread.
 struct AnimatedGIFView: UIViewRepresentable {
     let resourceName: String
