@@ -171,7 +171,7 @@ private struct PatchFunctionsCatalogScreen: View {
                         .padding(.vertical, 8)
                     }
                 } else {
-                    Section("Patches") {
+                    Section {
                         ForEach(visibleItems) { item in
                             PatchCatalogActivationRow(
                                 item: item,
@@ -180,6 +180,8 @@ private struct PatchFunctionsCatalogScreen: View {
                                 isBlockedByVariant: isBlockedByVariant(item)
                             )
                         }
+                    } header: {
+                        Text("Patches")
                     } footer: {
                         Text("Ao ligar, o patch é aplicado e um backup é criado. Ao desligar, o app pede confirmação e restaura o backup.")
                     }

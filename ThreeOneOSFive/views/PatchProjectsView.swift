@@ -613,10 +613,12 @@ private struct LegacyPatchFunctionsCatalogView: View {
                             .padding(.vertical, 8)
                     }
                 } else {
-                    Section(language.text("patch.title")) {
+                    Section {
                         ForEach(visibleItems) { item in
                             itemRow(item)
                         }
+                    } header: {
+                        Text(language.text("patch.title"))
                     } footer: {
                         Text("Ao ativar, o estado original é salvo automaticamente. Use Restaurar no detalhe para reverter.")
                     }
