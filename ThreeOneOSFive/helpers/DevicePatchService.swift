@@ -1,7 +1,10 @@
 import Foundation
 
 enum DevicePatchService {
-    static func apply(project: PatchProject) throws -> PatchTransactionReceipt {
+    static func apply(
+        project: PatchProject,
+        progress: ((PatchTransactionProgress) -> Void)? = nil
+    ) throws -> PatchTransactionReceipt {
         let bundleIDs = orderedBundleIdentifiers(in: project)
         return try withResolvedContainers(bundleIDs: bundleIDs) { roots in
             try PatchTransaction.apply(
@@ -12,12 +15,16 @@ enum DevicePatchService {
                         throw PatchPackageError.targetAppUnavailable(bundleID)
                     }
                     return root
-                }
+                },
+                progress: progress
             )
         }
     }
 
-    static func inspectRestore(receipt: PatchTransactionReceipt) throws -> PatchRestoreInspection {
+    static func inspectRestore(
+        receipt: PatchTransactionReceipt,
+        progress: ((PatchTransactionProgress) -> Void)? = nil
+    ) throws -> PatchRestoreInspection {
         let bundleIDs = try PatchTransaction.requiredBundleIdentifiers(for: receipt)
         return try withResolvedContainers(bundleIDs: bundleIDs) { roots in
             try PatchTransaction.inspectRestore(
@@ -27,26 +34,31 @@ enum DevicePatchService {
                         throw PatchPackageError.targetAppUnavailable(bundleID)
                     }
                     return root
-                }
+                },
+                progress: progress
             )
         }
     }
 
     static func restore(
         receipt: PatchTransactionReceipt,
-        allowChangedTargets: Bool = false
+        allowChangedTargets: Bool = false,
+        expectedChanges: [PatchTargetChange]? = nil,
+        progress: ((PatchTransactionProgress) -> Void)? = nil
     ) throws {
         let bundleIDs = try PatchTransaction.requiredBundleIdentifiers(for: receipt)
         try withResolvedContainers(bundleIDs: bundleIDs) { roots in
             try PatchTransaction.restore(
                 receipt: receipt,
                 allowChangedTargets: allowChangedTargets,
+                expectedChanges: expectedChanges,
                 containerResolver: { bundleID in
                     guard let root = roots[bundleID] else {
                         throw PatchPackageError.targetAppUnavailable(bundleID)
                     }
                     return root
-                }
+                },
+                progress: progress
             )
         }
     }

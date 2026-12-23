@@ -150,6 +150,7 @@ extension View {
 }
 
 struct DiscordGlassButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var radius: CGFloat = 16
     var cut: CGFloat = 0
     var tint: Color? = nil
@@ -165,9 +166,9 @@ struct DiscordGlassButtonStyle: ButtonStyle {
                     fill: configuration.isPressed ? 0.22 : 0.12
                 )
             }
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(
-                .spring(response: 0.26, dampingFraction: 0.82),
+                reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.82),
                 value: configuration.isPressed
             )
     }

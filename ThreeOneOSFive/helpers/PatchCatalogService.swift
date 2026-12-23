@@ -1,0 +1,716 @@
+import CryptoKit
+import Foundation
+import SwiftUI
+
+struct PatchCatalogItem: Identifiable {
+    let project: PatchProject
+    let displayName: String
+    let symbol: String
+    let antennaMode: Bool?
+    let exclusiveSlot: String?
+
+    var id: UUID { project.id }
+}
+
+enum PatchCatalogService {
+    private struct Definition {
+        let filename: String
+        let displayName: String
+        let symbol: String
+        let antennaMode: Bool?
+        let exclusiveSlot: String?
+    }
+
+    private static let definitions: [Definition] = [
+        Definition(
+            filename: "hs-peito.3105",
+            displayName: "HS Peito",
+            symbol: "figure.boxing",
+            antennaMode: false,
+            exclusiveSlot: "hs-peito"
+        ),
+        Definition(
+            filename: "hs-pescoco.3105",
+            displayName: "HS Pescoço",
+            symbol: "figure.martial.arts",
+            antennaMode: false,
+            exclusiveSlot: "hs-pescoco"
+        ),
+        Definition(
+            filename: "hs-peito-antena.3105",
+            displayName: "HS Peito + Antena",
+            symbol: "antenna.radiowaves.left.and.right",
+            antennaMode: true,
+            exclusiveSlot: "hs-peito"
+        ),
+        Definition(
+            filename: "hs-pescoco-antena.3105",
+            displayName: "HS Pescoço + Antena",
+            symbol: "antenna.radiowaves.left.and.right",
+            antennaMode: true,
+            exclusiveSlot: "hs-pescoco"
+        ),
+        Definition(
+            filename: "bala-magica.3105",
+            displayName: "Bala Mágica",
+            symbol: "scope",
+            antennaMode: nil,
+            exclusiveSlot: nil
+        )
+    ]
+
+    static func load() throws -> [PatchCatalogItem] {
+        guard let resourcesURL = Bundle.main.resourceURL else {
+            throw PatchPackageError.unsupportedFormat
+        }
+        let folderURL = resourcesURL.appendingPathComponent("PatchCatalog", isDirectory: true)
+        let manifestURL = folderURL.appendingPathComponent("PatchCatalogKeys.plist")
+        guard FileManager.default.fileExists(atPath: folderURL.path),
+              FileManager.default.fileExists(atPath: manifestURL.path) else {
+            throw PatchPackageError.unsupportedFormat
+        }
+
+        let manifestData = try Data(contentsOf: manifestURL)
+        guard let keys = try PropertyListSerialization.propertyList(
+            from: manifestData,
+            options: [],
+            format: nil
+        ) as? [String: Data] else {
+            throw PatchPackageError.invalidProject
+        }
+
+        return try definitions.map { definition in
+            let packageURL = folderURL.appendingPathComponent(definition.filename)
+            let data = try Data(contentsOf: packageURL, options: .mappedIfSafe)
+            let summary = try PatchPackageCodec.inspect(data)
+            guard let contentKey = keys[definition.filename],
+                  contentKey.count == 32,
+                  Data(SHA256.hash(data: contentKey)) == summary.keyFingerprint else {
+                throw PatchPackageError.invalidPasswordOrCorruptedPackage
+            }
+            let decoded = try PatchPackageCodec.decode(data, contentKey: contentKey)
+            return PatchCatalogItem(
+                project: decoded.project,
+                displayName: definition.displayName,
+                symbol: definition.symbol,
+                antennaMode: definition.antennaMode,
+                exclusiveSlot: definition.exclusiveSlot
+            )
+        }
+    }
+}
+
+struct PatchFunctionsCatalogView: View {
+    var body: some View {
+        PatchFunctionsCatalogScreen()
+    }
+}
+
+private struct PatchFunctionsCatalogScreen: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appLanguage) private var language
+    @AppStorage("room.functions.antenna-variants")
+    private var antennaVariantsEnabled = false
+
+    @State private var catalog: [PatchCatalogItem] = []
+    @State private var activeIDs: Set<UUID> = []
+    @State private var workingIDs: Set<UUID> = []
+    @State private var isLoading = true
+    @State private var loadError: String?
+    @State private var showAntennaBlockedAlert = false
+    @State private var activeHSNames: [String] = []
+
+    private var visibleItems: [PatchCatalogItem] {
+        catalog.filter { item in
+            item.antennaMode == nil || item.antennaMode == antennaVariantsEnabled
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Toggle(isOn: Binding(
+                        get: { antennaVariantsEnabled },
+                        set: setAntennaMode
+                    )) {
+                        Label(
+                            "Antena",
+                            systemImage: "antenna.radiowaves.left.and.right"
+                        )
+                    }
+                    .tint(AppTheme.accent)
+                    .disabled(isLoading || catalog.isEmpty)
+                } footer: {
+                    Text(antennaVariantsEnabled
+                         ? "Mostrando HS Peito + Antena e HS Pescoço + Antena."
+                         : "Mostrando HS Peito e HS Pescoço. Ative para usar as variantes com Antena.")
+                }
+
+                if isLoading {
+                    Section {
+                        ProgressView("Carregando patches…")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 18)
+                    }
+                } else if let loadError {
+                    Section {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Label("Catálogo indisponível", systemImage: "exclamationmark.triangle")
+                                .font(.headline)
+                            Text(loadError)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            Button("Tentar novamente") {
+                                Task { await loadCatalog() }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(AppTheme.accent)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 8)
+                    }
+                } else {
+                    Section("Patches") {
+                        ForEach(visibleItems) { item in
+                            PatchCatalogActivationRow(
+                                item: item,
+                                activeIDs: $activeIDs,
+                                workingIDs: $workingIDs,
+                                isBlockedByVariant: isBlockedByVariant(item)
+                            )
+                        }
+                    } footer: {
+                        Text("Ao ligar, o patch é aplicado e um backup é criado. Ao desligar, o app pede confirmação e restaura o backup.")
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(AppTheme.pageBackground)
+            .animation(
+                reduceMotion ? nil : .easeInOut(duration: 0.22),
+                value: antennaVariantsEnabled
+            )
+            .tint(AppTheme.accent)
+            .navigationTitle("Funções")
+            .navigationBarTitleDisplayMode(.inline)
+            .task { await loadCatalog() }
+            .alert("Desative os patches HS primeiro", isPresented: $showAntennaBlockedAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Para trocar o modo Antena sem deixar um patch ativo oculto, desligue: \(activeHSNames.joined(separator: ", ")).")
+            }
+        }
+    }
+
+    @MainActor
+    private func loadCatalog() async {
+        isLoading = true
+        loadError = nil
+        do {
+            let (loaded, restoredActiveIDs) = try await Task.detached(priority: .userInitiated) {
+                let items = try PatchCatalogService.load()
+                let active = Set(items.compactMap { item in
+                    DevicePatchService.latestReceipt(projectID: item.id) == nil ? nil : item.id
+                })
+                return (items, active)
+            }.value
+            catalog = loaded
+            activeIDs = restoredActiveIDs
+            isLoading = false
+        } catch {
+            loadError = "Não foi possível carregar os patches compartilhados. Verifique a conexão e tente novamente."
+            isLoading = false
+        }
+    }
+
+    private func setAntennaMode(_ enabled: Bool) {
+        guard enabled != antennaVariantsEnabled else { return }
+        let activePatches = catalog.filter {
+            $0.exclusiveSlot != nil
+                && (activeIDs.contains($0.id) || workingIDs.contains($0.id))
+        }
+        guard activePatches.isEmpty else {
+            activeHSNames = activePatches.map(\.displayName)
+            showAntennaBlockedAlert = true
+            return
+        }
+        antennaVariantsEnabled = enabled
+    }
+
+    private func isBlockedByVariant(_ item: PatchCatalogItem) -> Bool {
+        guard !activeIDs.contains(item.id), let slot = item.exclusiveSlot else { return false }
+        return catalog.contains { other in
+            other.id != item.id
+                && other.exclusiveSlot == slot
+                && (activeIDs.contains(other.id) || workingIDs.contains(other.id))
+        }
+    }
+}
+
+private struct PatchCatalogActivationRow: View {
+    @Environment(\.appLanguage) private var language
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let item: PatchCatalogItem
+    @Binding var activeIDs: Set<UUID>
+    @Binding var workingIDs: Set<UUID>
+    let isBlockedByVariant: Bool
+
+    @State private var isWorking = false
+    @State private var showRestoreConfirmation = false
+    @State private var showProgress = false
+    @State private var awaitingChangedRestoreApproval = false
+    @State private var restoreChangedPaths: [String] = []
+    @State private var restoreChangedTargets: [PatchTargetChange] = []
+    @State private var progressTitle = "Operação de patch"
+    @State private var progressEntries: [PatchProgressEntry] = []
+    @State private var progressStatus: PatchProgressStatus = .working
+
+    private var isActive: Bool { activeIDs.contains(item.id) }
+
+    var body: some View {
+        Toggle(isOn: Binding(
+            get: { isActive },
+            set: handleToggle
+        )) {
+            HStack(spacing: 12) {
+                Image(systemName: item.symbol)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(AppTheme.accent)
+                    .frame(width: 42, height: 42)
+                    .background(AppTheme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 13))
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.displayName)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(statusText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.vertical, 5)
+            .contentShape(Rectangle())
+        }
+        .disabled(isWorking || awaitingChangedRestoreApproval || (isBlockedByVariant && !isActive))
+        .tint(AppTheme.accent)
+        .confirmationDialog(
+            "Desativar \(item.displayName)?",
+            isPresented: $showRestoreConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Restaurar backup", role: .destructive) {
+                prepareRestore()
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("O app verificará as alterações e restaurará os arquivos salvos no backup.")
+        }
+        .sheet(isPresented: $showProgress) {
+            PatchProgressPopup(
+                title: progressTitle,
+                entries: progressEntries,
+                status: progressStatus,
+                isWorking: isWorking,
+                awaitingRestoreApproval: awaitingChangedRestoreApproval,
+                changedPaths: restoreChangedPaths,
+                onConfirmRestore: {
+                    restore(
+                        allowChangedTargets: true,
+                        expectedChanges: restoreChangedTargets
+                    )
+                },
+                onCancelRestore: cancelChangedRestore
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            .interactiveDismissDisabled(isWorking || awaitingChangedRestoreApproval)
+        }
+        .accessibilityHint(isBlockedByVariant && !isActive
+                           ? "Desative a variante atualmente ativa desse patch HS antes de ativar esta."
+                           : "Ative para aplicar com backup; desative para restaurar o backup.")
+    }
+
+    private var statusText: String {
+        if isWorking { return "Processando…" }
+        if isBlockedByVariant && !isActive { return "Desative a outra variante antes de ativar" }
+        return isActive ? "Ativo · backup disponível" : "Toque para ativar com backup"
+    }
+
+    private func handleToggle(_ enabled: Bool) {
+        guard enabled != isActive, !isWorking else { return }
+        if enabled {
+            apply()
+        } else {
+            showRestoreConfirmation = true
+        }
+    }
+
+    private func apply() {
+        guard !isWorking else { return }
+        beginProgress(
+            title: "Ativando \(item.displayName)",
+            openingMessage: "Iniciando ativação e validação do patch."
+        )
+        let project = item.project
+        let projectID = item.id
+
+        Task.detached(priority: .userInitiated) {
+            do {
+                _ = try DevicePatchService.apply(project: project) { event in
+                    reportProgress(event)
+                }
+                await MainActor.run {
+                    activeIDs.insert(projectID)
+                    finishProgress(
+                        succeeded: true,
+                        message: "Ativação concluída. Os arquivos foram verificados e o backup foi mantido para restauração."
+                    )
+                }
+            } catch {
+                let message = localizedMessage(for: error)
+                await MainActor.run {
+                    finishProgress(succeeded: false, message: "A ativação falhou: \(message)")
+                }
+            }
+        }
+    }
+
+    private func prepareRestore() {
+        guard let receipt = DevicePatchService.latestReceipt(projectID: item.id) else {
+            activeIDs.remove(item.id)
+            return
+        }
+        beginProgress(
+            title: "Desativando \(item.displayName)",
+            openingMessage: "Iniciando inspeção dos arquivos antes da restauração."
+        )
+
+        Task.detached(priority: .userInitiated) {
+            do {
+                let inspection = try DevicePatchService.inspectRestore(receipt: receipt) { event in
+                    reportProgress(event)
+                }
+                if inspection.changedTargets.isEmpty {
+                    reportProgressMessage("Inspeção concluída: não há alterações posteriores nos arquivos do patch.")
+                    reportProgressMessage("Iniciando restauração dos arquivos originais do backup.")
+                    try DevicePatchService.restore(receipt: receipt) { event in
+                        reportProgress(event)
+                    }
+                    await MainActor.run {
+                        activeIDs.remove(item.id)
+                        finishProgress(
+                            succeeded: true,
+                            message: "Desativação concluída. Todos os arquivos do backup foram restaurados e verificados."
+                        )
+                    }
+                } else {
+                    await MainActor.run {
+                        restoreChangedPaths = inspection.changedTargets.map(\.displayPath)
+                        restoreChangedTargets = inspection.changedTargets
+                        awaitingChangedRestoreApproval = true
+                        isWorking = false
+                        reportProgressMessage(
+                            "Foram detectadas alterações posteriores. Revise a lista antes de autorizar a restauração."
+                        )
+                    }
+                }
+            } catch {
+                let message = localizedMessage(for: error)
+                await MainActor.run {
+                    finishProgress(succeeded: false, message: "A restauração falhou: \(message)")
+                }
+            }
+        }
+    }
+
+    private func restore(
+        allowChangedTargets: Bool,
+        expectedChanges: [PatchTargetChange]? = nil
+    ) {
+        guard let receipt = DevicePatchService.latestReceipt(projectID: item.id) else {
+            activeIDs.remove(item.id)
+            return
+        }
+        awaitingChangedRestoreApproval = false
+        isWorking = true
+        reportProgressMessage("Restauração autorizada. Preparando backup e restaurando os arquivos em ordem segura.")
+
+        Task.detached(priority: .userInitiated) {
+            do {
+                try DevicePatchService.restore(
+                    receipt: receipt,
+                    allowChangedTargets: allowChangedTargets,
+                    expectedChanges: expectedChanges,
+                    progress: reportProgress
+                )
+                await MainActor.run {
+                    activeIDs.remove(item.id)
+                    finishProgress(
+                        succeeded: true,
+                        message: "Desativação concluída. Todos os arquivos do backup foram restaurados e verificados."
+                    )
+                }
+            } catch {
+                let message = localizedMessage(for: error)
+                await MainActor.run {
+                    finishProgress(succeeded: false, message: "A restauração falhou: \(message)")
+                }
+            }
+        }
+    }
+
+    private func cancelChangedRestore() {
+        awaitingChangedRestoreApproval = false
+        isWorking = false
+        workingIDs.remove(item.id)
+        progressStatus = .cancelled
+        reportProgressMessage("Restauração cancelada. Nenhum arquivo foi alterado; o patch permanece ativo.")
+    }
+
+    private func beginProgress(title: String, openingMessage: String) {
+        progressTitle = title
+        progressEntries = []
+        restoreChangedPaths = []
+        restoreChangedTargets = []
+        progressStatus = .working
+        awaitingChangedRestoreApproval = false
+        isWorking = true
+        workingIDs.insert(item.id)
+        reportProgressMessage(openingMessage)
+        withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.88)) {
+            showProgress = true
+        }
+    }
+
+    private func finishProgress(succeeded: Bool, message: String) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
+            isWorking = false
+            awaitingChangedRestoreApproval = false
+            workingIDs.remove(item.id)
+            progressStatus = succeeded ? .success : .failure
+        }
+        reportProgressMessage(message)
+    }
+
+    private func reportProgress(_ event: PatchTransactionProgress) {
+        switch event {
+        case .validating:
+            reportProgressMessage("Validando pacote, caminhos e destinos do patch.")
+        case .creatingBackups(let total):
+            reportProgressMessage("Preparando backup transacional de \(total) arquivo(s).")
+        case .backupCreated(let index, let total, let path, let originalExisted):
+            let detail = originalExisted
+                ? "Backup \(index)/\(total) salvo: \(path)."
+                : "Backup \(index)/\(total) registrado: \(path) não existia e será removido ao restaurar."
+            reportProgressMessage(detail)
+        case .creatingDirectory(let path):
+            reportProgressMessage("Criando diretório necessário: \(path).")
+        case .createdDirectory(let path):
+            reportProgressMessage("Diretório criado: \(path).")
+        case .applyingFile(let index, let total, let path):
+            reportProgressMessage("Aplicando arquivo \(index)/\(total): \(path).")
+        case .appliedFile(let index, let total, let path):
+            reportProgressMessage("Arquivo \(index)/\(total) aplicado e digest verificado: \(path).")
+        case .checkingRestore(let total):
+            reportProgressMessage("Verificando alterações em \(total) arquivo(s) antes de restaurar.")
+        case .checkingRestoreFile(let index, let total, let path):
+            reportProgressMessage("Inspecionando arquivo \(index)/\(total): \(path).")
+        case .restoringFile(let index, let total, let path):
+            reportProgressMessage("Restaurando arquivo \(index)/\(total): \(path).")
+        case .restoredFile(let index, let total, let path):
+            reportProgressMessage("Arquivo \(index)/\(total) restaurado do backup: \(path).")
+        }
+    }
+
+    private func reportProgressMessage(_ message: String) {
+        let entry = PatchProgressEntry(
+            time: Date().formatted(date: .omitted, time: .standard),
+            message: message
+        )
+        let append = {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.20)) {
+                progressEntries.append(entry)
+            }
+        }
+        if Thread.isMainThread {
+            append()
+        } else {
+            DispatchQueue.main.async(execute: append)
+        }
+    }
+
+    private func localizedMessage(for error: Error) -> String {
+        guard let patchError = error as? PatchPackageError else {
+            return "Não foi possível aplicar ou restaurar este patch."
+        }
+        if let argument = patchError.localizationArgument {
+            return language.text(patchError.localizationKey, argument)
+        }
+        return language.text(patchError.localizationKey)
+    }
+}
+
+private enum PatchProgressStatus: Equatable {
+    case working
+    case success
+    case failure
+    case cancelled
+}
+
+private struct PatchProgressEntry: Identifiable {
+    let id = UUID()
+    let time: String
+    let message: String
+}
+
+private struct PatchProgressPopup: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    let title: String
+    let entries: [PatchProgressEntry]
+    let status: PatchProgressStatus
+    let isWorking: Bool
+    let awaitingRestoreApproval: Bool
+    let changedPaths: [String]
+    let onConfirmRestore: () -> Void
+    let onCancelRestore: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 14) {
+                HStack(spacing: 13) {
+                    statusIndicator
+                        .frame(width: 42, height: 42)
+                        .background(AppTheme.accent.opacity(0.15), in: Circle())
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        Text(statusDescription)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(14)
+                .discordGlass(radius: 20, opacity: 0.18, tint: AppTheme.accent)
+
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 10) {
+                            ForEach(entries) { entry in
+                                HStack(alignment: .top, spacing: 9) {
+                                    Text(entry.time)
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 60, alignment: .leading)
+                                    Text(entry.message)
+                                        .font(.caption)
+                                        .foregroundStyle(.primary.opacity(0.88))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
+                                }
+                                .id(entry.id)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                    }
+                    .discordGlass(radius: 20, opacity: 0.12, tint: AppTheme.accent)
+                    .onChange(of: entries.count) { _ in
+                        guard let lastID = entries.last?.id else { return }
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.20)) {
+                            proxy.scrollTo(lastID, anchor: .bottom)
+                        }
+                    }
+                }
+
+                if awaitingRestoreApproval {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("Arquivos alterados após a ativação", systemImage: "exclamationmark.triangle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.yellow)
+                        Text("Restaurar mesmo assim substituirá esses arquivos pela cópia do backup.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(changedPaths.joined(separator: "\n"))
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.primary.opacity(0.82))
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 10) {
+                            Button("Cancelar", role: .cancel, action: onCancelRestore)
+                                .buttonStyle(.bordered)
+                                .tint(.white.opacity(0.8))
+                            Button("Restaurar mesmo assim", role: .destructive, action: onConfirmRestore)
+                                .buttonStyle(DiscordGlassButtonStyle(radius: 15, tint: AppTheme.accent))
+                        }
+                    }
+                    .padding(14)
+                    .discordGlass(radius: 20, opacity: 0.18, tint: AppTheme.accent, focused: true)
+                } else if !isWorking {
+                    Button(status == .success ? "Concluído" : "Fechar") {
+                        dismiss()
+                    }
+                    .buttonStyle(DiscordGlassButtonStyle(radius: 16, tint: AppTheme.accent))
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(16)
+            .background(AppTheme.pageBackground.ignoresSafeArea())
+            .navigationTitle("Progresso")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder
+    private var statusIndicator: some View {
+        if awaitingRestoreApproval {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(.yellow)
+        } else if isWorking {
+            ProgressView().tint(AppTheme.accent)
+        } else {
+            Image(systemName: statusSymbol)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(statusColor)
+                .transition(.opacity)
+        }
+    }
+
+    private var statusDescription: String {
+        if awaitingRestoreApproval { return "Aguardando sua confirmação" }
+        if isWorking { return "Etapas em andamento · consulte o log abaixo" }
+        switch status {
+        case .working: return "Operação em andamento"
+        case .success: return "Operação concluída com sucesso"
+        case .failure: return "A operação não foi concluída"
+        case .cancelled: return "Restauração cancelada"
+        }
+    }
+
+    private var statusSymbol: String {
+        switch status {
+        case .working: return "ellipsis"
+        case .success: return "checkmark.circle.fill"
+        case .failure: return "xmark.circle.fill"
+        case .cancelled: return "xmark.circle"
+        }
+    }
+
+    private var statusColor: Color {
+        switch status {
+        case .working: return AppTheme.accent
+        case .success: return .green
+        case .failure: return .red
+        case .cancelled: return .secondary
+        }
+    }
+}

@@ -878,6 +878,7 @@ struct RepositoryRemoteImage: View {
 
 private struct RepositoryScreenshotPreview: View {
     @StateObject private var imageLoader = RepositoryImageLoader()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let url: URL
     let accessibilityLabel: String
 
@@ -920,7 +921,10 @@ private struct RepositoryScreenshotPreview: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
         }
-        .animation(.easeInOut(duration: 0.2), value: previewSize)
+        .animation(
+            reduceMotion ? nil : .easeInOut(duration: 0.2),
+            value: previewSize
+        )
         .task(id: url) {
             await imageLoader.load(url: url, maximumPixelSize: 1_200)
         }

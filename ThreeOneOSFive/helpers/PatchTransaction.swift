@@ -17,6 +17,7 @@ struct PatchTargetChange: Equatable {
     let bundleID: String
     let relativePath: String
     let kind: PatchTargetChangeKind
+    let observedDigest: Data?
 
     var displayPath: String {
         bundleID + "/" + relativePath
@@ -25,6 +26,20 @@ struct PatchTargetChange: Equatable {
 
 struct PatchRestoreInspection: Equatable {
     let changedTargets: [PatchTargetChange]
+}
+
+enum PatchTransactionProgress {
+    case validating
+    case creatingBackups(total: Int)
+    case backupCreated(index: Int, total: Int, path: String, originalExisted: Bool)
+    case creatingDirectory(path: String)
+    case createdDirectory(path: String)
+    case applyingFile(index: Int, total: Int, path: String)
+    case appliedFile(index: Int, total: Int, path: String)
+    case checkingRestore(total: Int)
+    case checkingRestoreFile(index: Int, total: Int, path: String)
+    case restoringFile(index: Int, total: Int, path: String)
+    case restoredFile(index: Int, total: Int, path: String)
 }
 
 enum PatchTransaction {
@@ -101,8 +116,10 @@ enum PatchTransaction {
         backupRoot: URL,
         containerResolver: (String) throws -> URL,
         beforeWrite: ((Int) throws -> Void)? = nil,
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        progress: ((PatchTransactionProgress) -> Void)? = nil
     ) throws -> PatchTransactionReceipt {
+        progress?(.validating)
         guard !project.rules.isEmpty || !project.directories.isEmpty else {
             throw PatchPackageError.invalidProject
         }
@@ -222,6 +239,7 @@ enum PatchTransaction {
                 containerFingerprint: containerFingerprint(resolved.containerRoot)
             )
         }
+        progress?(.creatingBackups(total: resolvedRules.count))
         do {
             for resolved in resolvedRules {
                 let existed = fileManager.fileExists(atPath: resolved.target.path)
@@ -254,6 +272,12 @@ enum PatchTransaction {
                     replacementDigest: replacementDigest,
                     appliedFilename: appliedFilename
                 ))
+                progress?(.backupCreated(
+                    index: records.count,
+                    total: resolvedRules.count,
+                    path: resolved.rule.bundleID + "/" + resolved.rule.relativePath,
+                    originalExisted: existed
+                ))
             }
         } catch let error as PatchPackageError {
             throw error
@@ -279,12 +303,17 @@ enum PatchTransaction {
 
         do {
             for resolved in resolvedDirectories where !fileManager.fileExists(atPath: resolved.target.path) {
+                let displayPath = resolved.bundleID + "/" + resolved.relativePath
+                progress?(.creatingDirectory(path: displayPath))
                 try fileManager.createDirectory(
                     at: resolved.target,
                     withIntermediateDirectories: false
                 )
+                progress?(.createdDirectory(path: displayPath))
             }
             for (index, resolved) in resolvedRules.enumerated() {
+                let displayPath = resolved.rule.bundleID + "/" + resolved.rule.relativePath
+                progress?(.applyingFile(index: index + 1, total: resolvedRules.count, path: displayPath))
                 try beforeWrite?(index)
                 try atomicWrite(
                     resolved.rule.replacementData,
@@ -295,6 +324,7 @@ enum PatchTransaction {
                 guard try digestFile(resolved.target) == records[index].replacementDigest else {
                     throw PatchPackageError.applyFailed
                 }
+                progress?(.appliedFile(index: index + 1, total: resolvedRules.count, path: displayPath))
             }
             journal.status = .applied
             try writeJournal(journal, to: journalURL)
@@ -325,7 +355,8 @@ enum PatchTransaction {
     static func inspectRestore(
         receipt: PatchTransactionReceipt,
         containerResolver: (String) throws -> URL,
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        progress: ((PatchTransactionProgress) -> Void)? = nil
     ) throws -> PatchRestoreInspection {
         do {
             let journal = try activeJournal(for: receipt)
@@ -342,8 +373,13 @@ enum PatchTransaction {
                 roots: roots,
                 fileManager: fileManager
             )
+            progress?(.checkingRestore(total: resolved.count))
             return PatchRestoreInspection(
-                changedTargets: try changedTargets(in: resolved, fileManager: fileManager)
+                changedTargets: try changedTargets(
+                    in: resolved,
+                    fileManager: fileManager,
+                    progress: progress
+                )
             )
         } catch {
             throw PatchPackageError.restoreFailed
@@ -353,9 +389,11 @@ enum PatchTransaction {
     static func restore(
         receipt: PatchTransactionReceipt,
         allowChangedTargets: Bool = false,
+        expectedChanges: [PatchTargetChange]? = nil,
         containerResolver: (String) throws -> URL,
         beforeWrite: ((Int) throws -> Void)? = nil,
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        progress: ((PatchTransactionProgress) -> Void)? = nil
     ) throws {
         do {
             var journal = try activeJournal(for: receipt)
@@ -371,9 +409,16 @@ enum PatchTransaction {
                 allowMissingParents: journal.status == .prepared,
                 fileManager: fileManager
             )
+            progress?(.checkingRestore(total: resolved.count))
             let changes = journal.status == .applied
-                ? try changedTargets(in: resolved, fileManager: fileManager)
+                ? try changedTargets(in: resolved, fileManager: fileManager, progress: progress)
                 : []
+            if let expectedChanges, changes != expectedChanges {
+                let paths = changes.isEmpty
+                    ? expectedChanges.map(\.displayPath)
+                    : changes.map(\.displayPath)
+                throw PatchPackageError.restoreTargetsChanged(paths)
+            }
             if !changes.isEmpty, !allowChangedTargets {
                 throw PatchPackageError.restoreTargetsChanged(changes.map(\.displayPath))
             }
@@ -389,7 +434,24 @@ enum PatchTransaction {
                 fileManager: fileManager
             ) {
                 for (index, item) in resolved.reversed().enumerated() {
+                    let displayPath = item.record.bundleID + "/" + item.record.relativePath
+                    progress?(.restoringFile(
+                        index: index + 1,
+                        total: resolved.count,
+                        path: displayPath
+                    ))
                     try beforeWrite?(index)
+                    if expectedChanges != nil || !allowChangedTargets {
+                        let approvedChange = expectedChanges?.first {
+                            $0.bundleID == item.record.bundleID
+                                && $0.relativePath == item.record.relativePath
+                        }
+                        try verifyRestoreApproval(
+                            for: item,
+                            approvedChange: approvedChange,
+                            fileManager: fileManager
+                        )
+                    }
                     if item.record.originalExisted {
                         let backup = transactionDirectory.appendingPathComponent(
                             item.record.backupFilename!
@@ -398,6 +460,19 @@ enum PatchTransaction {
                     } else if fileManager.fileExists(atPath: item.target.path) {
                         try fileManager.removeItem(at: item.target)
                     }
+                    if item.record.originalExisted {
+                        guard let expectedDigest = item.record.originalDigest,
+                              try digestFile(item.target) == expectedDigest else {
+                            throw PatchPackageError.restoreFailed
+                        }
+                    } else if fileManager.fileExists(atPath: item.target.path) {
+                        throw PatchPackageError.restoreFailed
+                    }
+                    progress?(.restoredFile(
+                        index: index + 1,
+                        total: resolved.count,
+                        path: displayPath
+                    ))
                 }
                 journal.status = .restored
                 try writeJournal(journal, to: receipt.journalURL)
@@ -637,24 +712,61 @@ enum PatchTransaction {
 
     private static func changedTargets(
         in resolved: [ResolvedRecord],
-        fileManager: FileManager
+        fileManager: FileManager,
+        progress: ((PatchTransactionProgress) -> Void)? = nil
     ) throws -> [PatchTargetChange] {
-        try resolved.compactMap { item in
+        var changes: [PatchTargetChange] = []
+        for (index, item) in resolved.enumerated() {
+            progress?(.checkingRestoreFile(
+                index: index + 1,
+                total: resolved.count,
+                path: item.record.bundleID + "/" + item.record.relativePath
+            ))
             guard fileManager.fileExists(atPath: item.target.path) else {
-                return PatchTargetChange(
+                changes.append(PatchTargetChange(
                     bundleID: item.record.bundleID,
                     relativePath: item.record.relativePath,
-                    kind: .missing
-                )
+                    kind: .missing,
+                    observedDigest: nil
+                ))
+                continue
             }
-            guard try digestFile(item.target) != item.record.replacementDigest else {
-                return nil
+            let digest = try digestFile(item.target)
+            if digest != item.record.replacementDigest {
+                changes.append(PatchTargetChange(
+                    bundleID: item.record.bundleID,
+                    relativePath: item.record.relativePath,
+                    kind: .modified,
+                    observedDigest: digest
+                ))
             }
-            return PatchTargetChange(
-                bundleID: item.record.bundleID,
-                relativePath: item.record.relativePath,
-                kind: .modified
-            )
+        }
+        return changes
+    }
+
+    private static func verifyRestoreApproval(
+        for item: ResolvedRecord,
+        approvedChange: PatchTargetChange?,
+        fileManager: FileManager
+    ) throws {
+        let path = item.record.bundleID + "/" + item.record.relativePath
+        guard fileManager.fileExists(atPath: item.target.path) else {
+            guard approvedChange?.kind == .missing else {
+                throw PatchPackageError.restoreTargetsChanged([path])
+            }
+            return
+        }
+
+        let digest = try digestFile(item.target)
+        if let approvedChange {
+            guard approvedChange.kind == .modified,
+                  approvedChange.observedDigest == digest else {
+                throw PatchPackageError.restoreTargetsChanged([path])
+            }
+        } else {
+            guard digest == item.record.replacementDigest else {
+                throw PatchPackageError.restoreTargetsChanged([path])
+            }
         }
     }
 

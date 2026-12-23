@@ -4,6 +4,8 @@ workflows:
     max_build_duration: 120
     instance_type: mac_mini_m2
     environment:
+      groups:
+        - room-patches-secrets
       xcode: latest
     triggering:
       events:
@@ -13,6 +15,10 @@ workflows:
           include: true
           source: true
     scripts:
+      - name: Prepare official patch catalog
+        script: |
+          set -euo pipefail
+          bash "$CM_BUILD_DIR/scripts/prepare_patch_catalog.sh"
       - name: Build and package unsigned IPA for download
         script: |
           set -euo pipefail

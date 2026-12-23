@@ -558,7 +558,7 @@ private struct PatchProjectRow: View {
     }
 }
 
-struct PatchFunctionsCatalogView: View {
+private struct LegacyPatchFunctionsCatalogView: View {
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var store: PatchProjectStore
     @AppStorage("room.functions.antenna-variants")
