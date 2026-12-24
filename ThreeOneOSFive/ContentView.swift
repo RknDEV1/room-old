@@ -227,6 +227,7 @@ private struct RoomSkinScreen: View {
 private struct RoomInfoScreen: View {
     let onOpenLogs: () -> Void
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var licenseManager: LicenseManager
 
     @AppStorage(AppBannerSelection.storageKey)
     private var selectedBannerIndex = AppBannerSelection.defaultIndex
@@ -334,6 +335,85 @@ private struct RoomInfoScreen: View {
                 .padding(.horizontal, 14)
                 .discordGlass(radius: 20, opacity: 0.14)
 
+                DiscordSectionEyebrow(title: "Verificação de licença")
+
+                if let license = licenseManager.profile {
+                    VStack(spacing: 0) {
+                        RoomInfoRow(
+                            symbol: "checkmark.shield.fill",
+                            title: "Estado",
+                            value: "Ativa",
+                            valueColor: AppTheme.accent
+                        )
+
+                        Divider().overlay(.white.opacity(0.08))
+
+                        RoomInfoRow(
+                            symbol: "hourglass",
+                            title: "Expiração · restante",
+                            value: "\(formattedLicenseDate(license.expiresAt)) · \(licenseRemainingTime(license))"
+                        )
+
+                        Divider().overlay(.white.opacity(0.08))
+
+                        RoomInfoRow(
+                            symbol: "person.crop.circle",
+                            title: "Conta",
+                            value: licenseAccountLabel(license)
+                        )
+
+                        Divider().overlay(.white.opacity(0.08))
+
+                        RoomInfoRow(
+                            symbol: "key.fill",
+                            title: "Chave",
+                            value: license.maskedKey
+                        )
+
+                        Divider().overlay(.white.opacity(0.08))
+
+                        RoomInfoRow(
+                            symbol: "iphone",
+                            title: "Modelo do dispositivo",
+                            value: AppInfo.displayMachineName
+                        )
+
+                        Divider().overlay(.white.opacity(0.08))
+
+                        RoomInfoRow(
+                            symbol: "calendar.badge.plus",
+                            title: "Ativação",
+                            value: formattedLicenseDate(license.activatedAt)
+                        )
+
+                        Divider().overlay(.white.opacity(0.08))
+
+                        RoomInfoRow(
+                            symbol: "clock",
+                            title: "Último login",
+                            value: formattedLicenseDate(license.lastLoginAt)
+                        )
+                    }
+                    .padding(.horizontal, 14)
+                    .discordGlass(radius: 20, opacity: 0.14)
+
+                    Button {
+                        Task { await licenseManager.logout() }
+                    } label: {
+                        Label("Sair da licença", systemImage: "rectangle.portrait.and.arrow.right")
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(DiscordGlassButtonStyle(radius: 18, tint: AppTheme.accent))
+                    .accessibilityHint("Encerra a sessão e volta à verificação de licença.")
+                } else {
+                    Text("Nenhuma licença ativa encontrada.")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.62))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .discordGlass(radius: 18, opacity: 0.14)
+                }
+
                 DiscordSectionEyebrow(title: "Compatibilidade")
 
                 VStack(spacing: 0) {
@@ -412,6 +492,36 @@ private struct RoomInfoScreen: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
+    }
+
+    private func formattedLicenseDate(_ value: String) -> String {
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let date = fractional.date(from: value) ?? {
+            let standard = ISO8601DateFormatter()
+            standard.formatOptions = [.withInternetDateTime]
+            return standard.date(from: value)
+        }()
+        return date?.formatted(date: .abbreviated, time: .shortened) ?? value
+    }
+
+    private func licenseAccountLabel(_ license: RoomLicense) -> String {
+        guard let label = license.label?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !label.isEmpty else {
+            return "Conta \(license.maskedKey)"
+        }
+        return label
+    }
+
+    private func licenseRemainingTime(_ license: RoomLicense) -> String {
+        let seconds = max(0, Int((license.expirationDate?.timeIntervalSinceNow) ?? license.remainingSeconds))
+        let days = seconds / 86_400
+        let hours = (seconds % 86_400) / 3_600
+        let minutes = (seconds % 3_600) / 60
+        if days > 0 { return "\(days)d \(hours)h" }
+        if hours > 0 { return "\(hours)h \(minutes)min" }
+        if minutes > 0 { return "\(minutes)min" }
+        return "Menos de 1 min"
     }
 
     private var bannerPickerButton: some View {

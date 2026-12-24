@@ -4,6 +4,7 @@ import UIKit
 @main
 struct RoomApp: App {
     @StateObject private var appState = AppState()
+    @StateObject private var licenseManager = LicenseManager()
     @StateObject private var patchDraftCoordinator = PatchDraftCoordinator()
     @StateObject private var fileOperationCoordinator = FileOperationCoordinator()
     @StateObject private var patchStore = PatchProjectStore()
@@ -26,16 +27,21 @@ struct RoomApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
-                ContentView()
-                    .environmentObject(appState)
-                    .environmentObject(patchDraftCoordinator)
-                    .environmentObject(fileOperationCoordinator)
-                    .environmentObject(patchStore)
-                    .environmentObject(repositoryStore)
-                    .environment(\.appLanguage, language)
-                    .environment(\.locale, language.locale)
-                    .opacity(showOnboarding ? 0 : 1)
-                    .allowsHitTesting(!showOnboarding)
+                if !showOnboarding {
+                    ContentView()
+                        .environmentObject(appState)
+                        .environmentObject(licenseManager)
+                        .environmentObject(patchDraftCoordinator)
+                        .environmentObject(fileOperationCoordinator)
+                        .environmentObject(patchStore)
+                        .environmentObject(repositoryStore)
+                        .environment(\.appLanguage, language)
+                        .environment(\.locale, language.locale)
+                        .opacity(licenseManager.isAuthorized ? 1 : 0.66)
+                        .blur(radius: licenseManager.isAuthorized ? 0 : 7)
+                        .allowsHitTesting(licenseManager.isAuthorized)
+                        .accessibilityHidden(!licenseManager.isAuthorized)
+                }
 
                 if showOnboarding {
                     OnboardingView {
@@ -44,6 +50,7 @@ struct RoomApp: App {
                             showOnboarding = false
                         }
                         appState.detectSupport()
+                        Task { await licenseManager.start() }
                     }
                     .environment(\.appLanguage, language)
                     .environment(\.locale, language.locale)
@@ -53,24 +60,37 @@ struct RoomApp: App {
                             : .opacity.combined(with: .scale(scale: 0.98))
                     )
                     .zIndex(1)
+                } else if !licenseManager.isAuthorized {
+                    LicenseGateView(manager: licenseManager)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98)))
+                        .zIndex(2)
                 }
             }
-            .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding)
+            .displayIdentityAttribution(
+                isPresented: $showAttribution,
+                enabled: !showOnboarding && licenseManager.isAuthorized
+            )
             .sheet(isPresented: $showAttribution) {
                 DisplayAttributionSheet()
             }
             .onAppear {
                 if !showOnboarding {
                     appState.detectSupport()
+                    Task { await licenseManager.start() }
                 }
             }
             .onChange(of: scenePhase) { phase in
                 guard phase == .active, !showOnboarding else { return }
                 appState.detectSupport()
+                Task { await licenseManager.validateOnForeground() }
             }
             .onOpenURL { url in
                 patchDraftCoordinator.presentImport(url)
             }
+            .animation(
+                reduceMotion ? nil : .easeInOut(duration: 0.24),
+                value: licenseManager.isAuthorized
+            )
         }
     }
 }
