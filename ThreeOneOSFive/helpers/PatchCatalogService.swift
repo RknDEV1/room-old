@@ -250,6 +250,67 @@ struct SkinPatchCatalogView: View {
     }
 }
 
+private struct RoomCatalogHero: View {
+    let eyebrow: String
+    let title: String
+    let subtitle: String
+    let bannerHeight: CGFloat
+
+    var body: some View {
+        VStack(spacing: 13) {
+            RoomBannerArtwork(height: bannerHeight, radius: 20)
+
+            VStack(spacing: 5) {
+                Text(eyebrow.uppercased())
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(1.8)
+                    .foregroundStyle(AppTheme.accent)
+
+                Text(title)
+                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+
+                Text(subtitle)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.62))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .padding(13)
+        .frame(maxWidth: .infinity)
+        .discordGlass(radius: 25, opacity: 0.13, tint: AppTheme.accent)
+    }
+}
+
+private struct RoomCatalogSectionTitle: View {
+    let title: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Capsule()
+                .fill(.white.opacity(0.16))
+                .frame(maxWidth: .infinity)
+                .frame(height: 1)
+
+            Text(title.uppercased())
+                .font(.system(size: 10, weight: .heavy))
+                .tracking(1.7)
+                .foregroundStyle(.white.opacity(0.62))
+                .fixedSize()
+
+            Capsule()
+                .fill(.white.opacity(0.16))
+                .frame(maxWidth: .infinity)
+                .frame(height: 1)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 3)
+    }
+}
+
 private struct SkinPatchCatalogScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -266,23 +327,13 @@ private struct SkinPatchCatalogScreen: View {
                 let bannerHeight = min(max(contentWidth / 1.82, 132), 194)
 
                 ScrollView(showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 14) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            RoomBannerArtwork(height: bannerHeight, radius: 24)
-
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("CATÁLOGO DE SKINS")
-                                    .font(.system(size: 10, weight: .heavy))
-                                    .tracking(1.7)
-                                    .foregroundStyle(AppTheme.accent)
-
-                                Text("Personalize seu visual com backup e restauração protegidos.")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(.white.opacity(0.62))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .padding(.horizontal, 2)
-                        }
+                    LazyVStack(alignment: .center, spacing: 16) {
+                        RoomCatalogHero(
+                            eyebrow: "COLEÇÃO ROOM",
+                            title: "Seu visual, seu estilo.",
+                            subtitle: "Skins com backup e restauração.",
+                            bannerHeight: bannerHeight
+                        )
 
                         if isLoading {
                             ProgressView("Carregando skins…")
@@ -290,12 +341,8 @@ private struct SkinPatchCatalogScreen: View {
                                 .padding(.vertical, 24)
                                 .discordGlass(radius: 20, opacity: 0.12)
                         } else {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("SKINS")
-                                    .font(.system(size: 10, weight: .heavy))
-                                    .tracking(1.6)
-                                    .foregroundStyle(.white.opacity(0.55))
-                                    .padding(.horizontal, 3)
+                            VStack(alignment: .center, spacing: 12) {
+                                RoomCatalogSectionTitle(title: "Skins")
 
                                 ForEach(catalog) { item in
                                     PatchCatalogActivationRow(
@@ -313,12 +360,14 @@ private struct SkinPatchCatalogScreen: View {
                                     PatchCatalogUnavailableRow(item: item)
                                 }
 
-                                Text("Ao ligar, a skin é aplicada e um backup é criado. Ao desligar, o app pede confirmação e restaura o backup.")
+                                Text("Ative para aplicar com backup. Desative para restaurar.")
                                     .font(.system(size: 11, weight: .medium))
-                                    .foregroundStyle(.white.opacity(0.50))
+                                    .foregroundStyle(.white.opacity(0.56))
                                     .fixedSize(horizontal: false, vertical: true)
-                                    .padding(.horizontal, 3)
-                                    .padding(.top, 2)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(13)
+                                    .discordGlass(radius: 17, opacity: 0.09)
                             }
                         }
                     }
@@ -391,23 +440,13 @@ private struct PatchFunctionsCatalogScreen: View {
                 let bannerHeight = min(max(contentWidth / 1.82, 132), 194)
 
                 ScrollView(showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 14) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            RoomBannerArtwork(height: bannerHeight, radius: 24)
-
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("CATÁLOGO DE FUNÇÕES")
-                                    .font(.system(size: 10, weight: .heavy))
-                                    .tracking(1.7)
-                                    .foregroundStyle(AppTheme.accent)
-
-                                Text("Monte seu loadout com backup e restauração protegidos.")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(.white.opacity(0.62))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .padding(.horizontal, 2)
-                        }
+                    LazyVStack(alignment: .center, spacing: 16) {
+                        RoomCatalogHero(
+                            eyebrow: "LOADOUT ROOM",
+                            title: "Monte seu setup.",
+                            subtitle: "Funções com backup e restauração.",
+                            bannerHeight: bannerHeight
+                        )
 
                         Toggle(isOn: Binding(
                             get: { antennaVariantsEnabled },
@@ -428,6 +467,8 @@ private struct PatchFunctionsCatalogScreen: View {
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.white.opacity(0.52))
                             .fixedSize(horizontal: false, vertical: true)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
                             .padding(.horizontal, 3)
                             .padding(.top, -8)
 
@@ -437,12 +478,8 @@ private struct PatchFunctionsCatalogScreen: View {
                                 .padding(.vertical, 24)
                                 .discordGlass(radius: 20, opacity: 0.12)
                         } else {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("FUNÇÕES")
-                                    .font(.system(size: 10, weight: .heavy))
-                                    .tracking(1.6)
-                                    .foregroundStyle(.white.opacity(0.55))
-                                    .padding(.horizontal, 3)
+                            VStack(alignment: .center, spacing: 12) {
+                                RoomCatalogSectionTitle(title: "Funções")
 
                                 ForEach(visibleItems) { item in
                                     PatchCatalogActivationRow(
@@ -460,12 +497,14 @@ private struct PatchFunctionsCatalogScreen: View {
                                     PatchCatalogUnavailableRow(item: item)
                                 }
 
-                                Text("Ao ligar, o patch é aplicado e um backup é criado. Ao desligar, o app pede confirmação e restaura o backup.")
+                                Text("Ative para aplicar com backup. Desative para restaurar.")
                                     .font(.system(size: 11, weight: .medium))
-                                    .foregroundStyle(.white.opacity(0.50))
+                                    .foregroundStyle(.white.opacity(0.56))
                                     .fixedSize(horizontal: false, vertical: true)
-                                    .padding(.horizontal, 3)
-                                    .padding(.top, 2)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(13)
+                                    .discordGlass(radius: 17, opacity: 0.09)
                             }
                         }
                     }

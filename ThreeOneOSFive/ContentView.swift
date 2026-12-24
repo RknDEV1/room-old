@@ -118,7 +118,7 @@ struct ContentView: View {
                             : .white.opacity(0.48)
                     )
                     .frame(maxWidth: .infinity)
-                    .frame(height: 58)
+                    .frame(height: 62)
                     .background {
                         if selectedTab == tab {
                             DiscordGlassBackground(
@@ -139,6 +139,8 @@ struct ContentView: View {
         .background {
             DiscordGlassBackground(radius: 28, fill: 0.12, stroke: 0.34)
         }
+        .frame(maxWidth: 520)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 8)
@@ -268,9 +270,9 @@ private struct RoomInfoScreen: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 14) {
+                VStack(spacing: 11) {
                     Image(systemName: "info.circle.fill")
-                        .font(.system(size: 25, weight: .medium))
+                        .font(.system(size: 25, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 52, height: 52)
                         .background {
@@ -288,7 +290,7 @@ private struct RoomInfoScreen: View {
                                 .strokeBorder(.white.opacity(0.28), lineWidth: 0.8)
                         }
 
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(spacing: 4) {
                         Text("Compatibilidade")
                             .font(.system(size: 20, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
@@ -298,10 +300,10 @@ private struct RoomInfoScreen: View {
                             .foregroundStyle(.white.opacity(0.58))
                     }
 
-                    Spacer(minLength: 0)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 20)
+                .padding(.horizontal, 16)
                 .discordGlass(radius: 23, opacity: 0.16, tint: AppTheme.accent)
 
                 DiscordSectionEyebrow(title: "Dispositivo")
@@ -402,6 +404,8 @@ private struct RoomInfoScreen: View {
             .padding(.horizontal, 17)
             .padding(.top, 12)
             .padding(.bottom, 28)
+            .frame(maxWidth: 520)
+            .frame(maxWidth: .infinity)
         }
         .sheet(isPresented: $showBannerPicker) {
             RoomBannerPickerScreen(selectedBannerIndex: $selectedBannerIndex)

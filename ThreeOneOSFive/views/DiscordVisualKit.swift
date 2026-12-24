@@ -227,14 +227,22 @@ struct DiscordSectionEyebrow: View {
     let title: String
 
     var body: some View {
-        Text(title.uppercased())
-            .font(.system(size: 10, weight: .heavy))
-            .tracking(1.6)
-            .foregroundStyle(
-                AppTheme.accent.opacity(0.88)
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 2)
-            .padding(.top, 2)
+        HStack(spacing: 10) {
+            Capsule()
+                .fill(AppTheme.accent.opacity(0.36))
+                .frame(width: 24, height: 1)
+
+            Text(title.uppercased())
+                .font(.system(size: 10, weight: .heavy))
+                .tracking(1.6)
+                .foregroundStyle(AppTheme.accent.opacity(0.9))
+                .fixedSize()
+
+            Capsule()
+                .fill(AppTheme.accent.opacity(0.36))
+                .frame(width: 24, height: 1)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 2)
     }
 }
