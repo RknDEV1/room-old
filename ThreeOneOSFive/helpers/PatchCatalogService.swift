@@ -5,7 +5,6 @@ import SwiftUI
 struct PatchCatalogItem: Identifiable {
     let project: PatchProject
     let displayName: String
-    let description: String
     let symbol: String
     let antennaMode: Bool?
     let exclusiveSlot: String?
@@ -16,7 +15,6 @@ struct PatchCatalogItem: Identifiable {
 struct PatchCatalogUnavailableItem: Identifiable {
     let filename: String
     let displayName: String
-    let description: String
     let symbol: String
     let antennaMode: Bool?
     let message: String
@@ -59,7 +57,6 @@ enum PatchCatalogService {
     private struct Definition {
         let filename: String
         let displayName: String
-        let description: String
         let symbol: String
         let antennaMode: Bool?
         let exclusiveSlot: String?
@@ -68,48 +65,42 @@ enum PatchCatalogService {
     private static let definitions: [Definition] = [
         Definition(
             filename: "hs-pescoco-melhorado.3105",
-            displayName: "Neckline Prime",
-            description: "Pescoço · edição premium",
+            displayName: "hs pescoço melhorado",
             symbol: "scope",
             antennaMode: nil,
             exclusiveSlot: nil
         ),
         Definition(
             filename: "hs-alto-pescoco.3105",
-            displayName: "High Collar",
-            description: "Alto-pescoço · visual clean",
+            displayName: "hs alto pescoço",
             symbol: "scope",
             antennaMode: nil,
             exclusiveSlot: nil
         ),
         Definition(
             filename: "hs-cabeca.3105",
-            displayName: "Headshot",
-            description: "Foco total na cabeça",
+            displayName: "hs cabeça",
             symbol: "scope",
             antennaMode: nil,
             exclusiveSlot: nil
         ),
         Definition(
             filename: "hs-pescoco-lado.3105",
-            displayName: "Side Profile",
-            description: "Perfil lateral · HS",
+            displayName: "hs pescoço lado",
             symbol: "scope",
             antennaMode: nil,
             exclusiveSlot: nil
         ),
         Definition(
             filename: "hs-alto.3105",
-            displayName: "Apex",
-            description: "Modo alto clássico",
+            displayName: "hs alto",
             symbol: "scope",
             antennaMode: false,
             exclusiveSlot: "hs-alto"
         ),
         Definition(
             filename: "hs-alto-antena.3105",
-            displayName: "Apex Antena",
-            description: "Versão alta com Antena",
+            displayName: "hs alto + antena",
             symbol: "scope",
             antennaMode: true,
             exclusiveSlot: "hs-alto"
@@ -117,13 +108,13 @@ enum PatchCatalogService {
     ]
 
     private static let skinDefinitions: [Definition] = [
-        Definition(filename: "Maduro Nike.3105", displayName: "Maduro Street", description: "Pegada esportiva", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
-        Definition(filename: "Gordo.3105", displayName: "Gordo Classic", description: "Edição clássica", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
-        Definition(filename: "Zelika Gordo.3105", displayName: "Zelika Heavy", description: "Variante Zelika", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
-        Definition(filename: "Javier Miller.3105", displayName: "Javier Miller Signature", description: "Assinatura Miller", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
-        Definition(filename: "Goku.3105", displayName: "Goku Saiyajin", description: "Vibe Saiyajin", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
-        Definition(filename: "Maduro Preso-2.3105", displayName: "Maduro Detido II", description: "Segunda versão", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
-        Definition(filename: "Presidente Del Salvador.3105", displayName: "El Presidente", description: "Edição presidencial", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil)
+        Definition(filename: "Maduro Nike.3105", displayName: "maduro nike", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
+        Definition(filename: "Gordo.3105", displayName: "gordo", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
+        Definition(filename: "Zelika Gordo.3105", displayName: "zelika gordo", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
+        Definition(filename: "Javier Miller.3105", displayName: "javier miller", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
+        Definition(filename: "Goku.3105", displayName: "goku", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
+        Definition(filename: "Maduro Preso-2.3105", displayName: "maduro preso 2", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
+        Definition(filename: "Presidente Del Salvador.3105", displayName: "presidente del salvador", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil)
     ]
 
     static func load() -> PatchCatalogLoadResult {
@@ -198,7 +189,6 @@ enum PatchCatalogService {
                 items.append(PatchCatalogItem(
                     project: decoded.project,
                     displayName: definition.displayName,
-                    description: definition.description,
                     symbol: definition.symbol,
                     antennaMode: definition.antennaMode,
                     exclusiveSlot: definition.exclusiveSlot
@@ -230,7 +220,6 @@ enum PatchCatalogService {
         PatchCatalogUnavailableItem(
             filename: definition.filename,
             displayName: definition.displayName,
-            description: definition.description,
             symbol: definition.symbol,
             antennaMode: definition.antennaMode,
             message: failure.userMessage
@@ -254,11 +243,12 @@ private struct RoomCatalogHero: View {
     let eyebrow: String
     let title: String
     let subtitle: String
+    let bannerWidth: CGFloat
     let bannerHeight: CGFloat
 
     var body: some View {
         VStack(spacing: 13) {
-            RoomBannerArtwork(height: bannerHeight, radius: 20)
+            RoomBannerArtwork(width: bannerWidth, height: bannerHeight, radius: 20)
 
             VStack(spacing: 5) {
                 Text(eyebrow.uppercased())
@@ -279,9 +269,7 @@ private struct RoomCatalogHero: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .padding(13)
         .frame(maxWidth: .infinity)
-        .discordGlass(radius: 25, opacity: 0.13, tint: AppTheme.accent)
     }
 }
 
@@ -332,6 +320,7 @@ private struct SkinPatchCatalogScreen: View {
                             eyebrow: "COLEÇÃO ROOM",
                             title: "Seu visual, seu estilo.",
                             subtitle: "Skins com backup e restauração.",
+                            bannerWidth: contentWidth,
                             bannerHeight: bannerHeight
                         )
 
@@ -445,6 +434,7 @@ private struct PatchFunctionsCatalogScreen: View {
                             eyebrow: "LOADOUT ROOM",
                             title: "Monte seu setup.",
                             subtitle: "Funções com backup e restauração.",
+                            bannerWidth: contentWidth,
                             bannerHeight: bannerHeight
                         )
 
@@ -587,10 +577,6 @@ private struct PatchCatalogUnavailableRow: View {
                 Text(item.displayName)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.78))
-                Text(item.description)
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.58))
-                    .lineLimit(1)
                 Text(item.message)
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.50))
@@ -647,10 +633,6 @@ private struct PatchCatalogActivationRow: View {
                     Text(item.displayName)
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Text(item.description)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                     Text(statusText)
                         .font(.system(size: 10, weight: .medium))

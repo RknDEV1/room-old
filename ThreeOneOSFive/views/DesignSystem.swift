@@ -230,6 +230,7 @@ struct RoomBannerArtwork: View {
     private var selectedBannerIndex = AppBannerSelection.defaultIndex
 
     var aspectRatio: CGFloat = 1.82
+    var width: CGFloat? = nil
     var height: CGFloat? = nil
     var radius: CGFloat = 26
 
@@ -264,8 +265,7 @@ struct RoomBannerArtwork: View {
             if let height {
                 DiscordBannerFrame(radius: radius) {
                     artwork
-                        .frame(maxWidth: .infinity)
-                        .frame(height: height)
+                        .frame(width: width, height: height)
                         .clipped()
                 }
             } else {
