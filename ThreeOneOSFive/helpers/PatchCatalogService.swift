@@ -12,31 +12,43 @@ struct PatchCatalogItem: Identifiable {
     var id: UUID { project.id }
 }
 
+struct PatchCatalogUnavailableItem: Identifiable {
+    let filename: String
+    let displayName: String
+    let symbol: String
+    let antennaMode: Bool?
+    let message: String
+
+    var id: String { filename }
+}
+
+struct PatchCatalogLoadResult {
+    let items: [PatchCatalogItem]
+    let unavailableItems: [PatchCatalogUnavailableItem]
+}
+
 private enum PatchCatalogLoadingFailure: Error {
     case resourcesMissing
-    case manifestUnreadable
-    case manifestInvalid
-    case packageUnreadable(String)
-    case packageFormatInvalid(String)
-    case keyMismatch(String)
-    case packageValidationFailed(String)
+    case manifestUnavailable
+    case packageUnavailable
+    case packageFormatInvalid
+    case keyMismatch
+    case packageValidationFailed
 
     var userMessage: String {
         switch self {
         case .resourcesMissing:
             return "Os recursos do catálogo não foram encontrados nesta instalação."
-        case .manifestUnreadable:
-            return "Não foi possível ler o manifesto incluído com o catálogo."
-        case .manifestInvalid:
-            return "O manifesto incluído tem um formato incompatível."
-        case .packageUnreadable(let filename):
-            return "Não foi possível ler o recurso \(filename)."
-        case .packageFormatInvalid(let filename):
-            return "O recurso \(filename) não passou pela leitura do formato."
-        case .keyMismatch(let filename):
-            return "A chave local de \(filename) não corresponde ao pacote."
-        case .packageValidationFailed(let filename):
-            return "O recurso \(filename) não passou pela validação do app."
+        case .manifestUnavailable:
+            return "O manifesto de ativação não está disponível nesta instalação."
+        case .packageUnavailable:
+            return "O arquivo não foi incluído neste build."
+        case .packageFormatInvalid:
+            return "O arquivo não passou pela validação de formato."
+        case .keyMismatch:
+            return "A chave local não corresponde ao arquivo."
+        case .packageValidationFailed:
+            return "O arquivo não passou pela validação do app."
         }
     }
 }
@@ -52,119 +64,286 @@ enum PatchCatalogService {
 
     private static let definitions: [Definition] = [
         Definition(
-            filename: "hs-peito.3105",
-            displayName: "HS Peito",
-            symbol: "figure.boxing",
-            antennaMode: false,
-            exclusiveSlot: "hs-peito"
-        ),
-        Definition(
-            filename: "hs-pescoco.3105",
-            displayName: "HS Pescoço",
+            filename: "hs-pescoco-melhorado.3105",
+            displayName: "HS Pescoço Melhorado",
             symbol: "figure.martial.arts",
-            antennaMode: false,
-            exclusiveSlot: "hs-pescoco"
-        ),
-        Definition(
-            filename: "hs-peito-antena.3105",
-            displayName: "HS Peito + Antena",
-            symbol: "antenna.radiowaves.left.and.right",
-            antennaMode: true,
-            exclusiveSlot: "hs-peito"
-        ),
-        Definition(
-            filename: "hs-pescoco-antena.3105",
-            displayName: "HS Pescoço + Antena",
-            symbol: "antenna.radiowaves.left.and.right",
-            antennaMode: true,
-            exclusiveSlot: "hs-pescoco"
-        ),
-        Definition(
-            filename: "bala-magica.3105",
-            displayName: "Bala Mágica",
-            symbol: "scope",
             antennaMode: nil,
             exclusiveSlot: nil
+        ),
+        Definition(
+            filename: "hs-alto-pescoco.3105",
+            displayName: "HS Alto-Pescoço",
+            symbol: "figure.stand",
+            antennaMode: nil,
+            exclusiveSlot: nil
+        ),
+        Definition(
+            filename: "hs-cabeca.3105",
+            displayName: "HS Cabeça",
+            symbol: "person.crop.circle.fill",
+            antennaMode: nil,
+            exclusiveSlot: nil
+        ),
+        Definition(
+            filename: "hs-pescoco-lado.3105",
+            displayName: "HS Pescoço-Lado",
+            symbol: "figure.boxing",
+            antennaMode: nil,
+            exclusiveSlot: nil
+        ),
+        Definition(
+            filename: "hs-alto.3105",
+            displayName: "HS Alto",
+            symbol: "arrow.up.circle.fill",
+            antennaMode: false,
+            exclusiveSlot: "hs-alto"
+        ),
+        Definition(
+            filename: "hs-alto-antena.3105",
+            displayName: "HS Alto + Antena",
+            symbol: "antenna.radiowaves.left.and.right",
+            antennaMode: true,
+            exclusiveSlot: "hs-alto"
         )
     ]
 
-    static func load() throws -> [PatchCatalogItem] {
-        guard let resourcesURL = Bundle.main.resourceURL else {
-            throw PatchCatalogLoadingFailure.resourcesMissing
-        }
-        let folderURL = resourcesURL.appendingPathComponent("PatchCatalog", isDirectory: true)
-        let manifestURL = folderURL.appendingPathComponent("PatchCatalogKeys.plist")
-        guard FileManager.default.fileExists(atPath: folderURL.path),
+    private static let skinDefinitions: [Definition] = [
+        Definition(filename: "Maduro Nike.3105", displayName: "Maduro Nike", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
+        Definition(filename: "Gordo.3105", displayName: "Gordo", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
+        Definition(filename: "Zelika Gordo.3105", displayName: "Zelika Gordo", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
+        Definition(filename: "Javier Miller.3105", displayName: "Javier Miller", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
+        Definition(filename: "Goku.3105", displayName: "Goku", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
+        Definition(filename: "Maduro Preso-2.3105", displayName: "Maduro Preso-2", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil),
+        Definition(filename: "Presidente Del Salvador.3105", displayName: "Presidente Del Salvador", symbol: "tshirt.fill", antennaMode: nil, exclusiveSlot: nil)
+    ]
+
+    static func load() -> PatchCatalogLoadResult {
+        load(definitions: definitions, folderName: "PatchCatalog")
+    }
+
+    static func loadSkins() -> PatchCatalogLoadResult {
+        load(definitions: skinDefinitions, folderName: "SkinCatalog")
+    }
+
+    private static func load(
+        definitions: [Definition],
+        folderName: String
+    ) -> PatchCatalogLoadResult {
+        var items: [PatchCatalogItem] = []
+        var unavailableItems: [PatchCatalogUnavailableItem] = []
+
+        let resourcesURL = Bundle.main.resourceURL
+        let folderURL = resourcesURL?.appendingPathComponent(folderName, isDirectory: true)
+        let manifestURL = folderURL?.appendingPathComponent("PatchCatalogKeys.plist")
+        var keys: [String: Data]?
+        var manifestFailure: PatchCatalogLoadingFailure?
+
+        guard let folderURL, let manifestURL,
+              FileManager.default.fileExists(atPath: folderURL.path),
               FileManager.default.fileExists(atPath: manifestURL.path) else {
-            throw PatchCatalogLoadingFailure.resourcesMissing
+            manifestFailure = .resourcesMissing
+            return unavailableReport(for: definitions, failure: .resourcesMissing)
         }
 
-        let manifestData: Data
         do {
-            manifestData = try Data(contentsOf: manifestURL)
-        } catch {
-            throw PatchCatalogLoadingFailure.manifestUnreadable
-        }
-
-        let keys: [String: Data]
-        do {
-            guard let parsedKeys = try PropertyListSerialization.propertyList(
+            let manifestData = try Data(contentsOf: manifestURL)
+            guard let parsed = try PropertyListSerialization.propertyList(
                 from: manifestData,
                 options: [],
                 format: nil
             ) as? [String: Data] else {
-                throw PatchCatalogLoadingFailure.manifestInvalid
+                throw PatchCatalogLoadingFailure.manifestUnavailable
             }
-            keys = parsedKeys
-        } catch let failure as PatchCatalogLoadingFailure {
-            throw failure
+            keys = parsed
         } catch {
-            throw PatchCatalogLoadingFailure.manifestInvalid
+            manifestFailure = .manifestUnavailable
         }
 
-        return try definitions.map { definition in
-            let packageURL = folderURL.appendingPathComponent(definition.filename)
-            let data: Data
+        for definition in definitions {
             do {
-                data = try Data(contentsOf: packageURL, options: .mappedIfSafe)
+                guard let keys else {
+                    throw manifestFailure ?? PatchCatalogLoadingFailure.manifestUnavailable
+                }
+                let packageURL = folderURL.appendingPathComponent(definition.filename)
+                guard FileManager.default.fileExists(atPath: packageURL.path) else {
+                    throw PatchCatalogLoadingFailure.packageUnavailable
+                }
+                let data = try Data(contentsOf: packageURL, options: .mappedIfSafe)
+                let summary: PatchPackageSummary
+                do {
+                    summary = try PatchPackageCodec.inspect(data)
+                } catch {
+                    throw PatchCatalogLoadingFailure.packageFormatInvalid
+                }
+                guard let contentKey = keys[definition.filename],
+                      contentKey.count == 32,
+                      Data(SHA256.hash(data: contentKey)) == summary.keyFingerprint else {
+                    throw PatchCatalogLoadingFailure.keyMismatch
+                }
+                let decoded: DecodedPatchPackage
+                do {
+                    decoded = try PatchPackageCodec.decode(data, contentKey: contentKey)
+                } catch {
+                    throw PatchCatalogLoadingFailure.packageValidationFailed
+                }
+                items.append(PatchCatalogItem(
+                    project: decoded.project,
+                    displayName: definition.displayName,
+                    symbol: definition.symbol,
+                    antennaMode: definition.antennaMode,
+                    exclusiveSlot: definition.exclusiveSlot
+                ))
+            } catch let failure as PatchCatalogLoadingFailure {
+                unavailableItems.append(unavailableItem(for: definition, failure: failure))
             } catch {
-                throw PatchCatalogLoadingFailure.packageUnreadable(definition.filename)
+                unavailableItems.append(unavailableItem(for: definition, failure: .packageValidationFailed))
             }
-
-            let summary: PatchPackageSummary
-            do {
-                summary = try PatchPackageCodec.inspect(data)
-            } catch {
-                throw PatchCatalogLoadingFailure.packageFormatInvalid(definition.filename)
-            }
-
-            guard let contentKey = keys[definition.filename],
-                  contentKey.count == 32,
-                  Data(SHA256.hash(data: contentKey)) == summary.keyFingerprint else {
-                throw PatchCatalogLoadingFailure.keyMismatch(definition.filename)
-            }
-
-            let decoded: DecodedPatchPackage
-            do {
-                decoded = try PatchPackageCodec.decode(data, contentKey: contentKey)
-            } catch {
-                throw PatchCatalogLoadingFailure.packageValidationFailed(definition.filename)
-            }
-
-            return PatchCatalogItem(
-                project: decoded.project,
-                displayName: definition.displayName,
-                symbol: definition.symbol,
-                antennaMode: definition.antennaMode,
-                exclusiveSlot: definition.exclusiveSlot
-            )
         }
+
+        return PatchCatalogLoadResult(items: items, unavailableItems: unavailableItems)
+    }
+
+    private static func unavailableReport(
+        for definitions: [Definition],
+        failure: PatchCatalogLoadingFailure
+    ) -> PatchCatalogLoadResult {
+        PatchCatalogLoadResult(
+            items: [],
+            unavailableItems: definitions.map { unavailableItem(for: $0, failure: failure) }
+        )
+    }
+
+    private static func unavailableItem(
+        for definition: Definition,
+        failure: PatchCatalogLoadingFailure
+    ) -> PatchCatalogUnavailableItem {
+        PatchCatalogUnavailableItem(
+            filename: definition.filename,
+            displayName: definition.displayName,
+            symbol: definition.symbol,
+            antennaMode: definition.antennaMode,
+            message: failure.userMessage
+        )
     }
 }
 
 struct PatchFunctionsCatalogView: View {
     var body: some View {
         PatchFunctionsCatalogScreen()
+    }
+}
+
+struct SkinPatchCatalogView: View {
+    var body: some View {
+        SkinPatchCatalogScreen()
+    }
+}
+
+private struct SkinPatchCatalogScreen: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var catalog: [PatchCatalogItem] = []
+    @State private var unavailableItems: [PatchCatalogUnavailableItem] = []
+    @State private var activeIDs: Set<UUID> = []
+    @State private var workingIDs: Set<UUID> = []
+    @State private var isLoading = true
+
+    var body: some View {
+        NavigationStack {
+            GeometryReader { geometry in
+                let contentWidth = min(max(geometry.size.width - 32, 0), 540)
+                let bannerHeight = min(max(contentWidth / 1.82, 132), 194)
+
+                ScrollView(showsIndicators: false) {
+                    LazyVStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            RoomBannerArtwork(height: bannerHeight, radius: 24)
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("CATÁLOGO DE SKINS")
+                                    .font(.system(size: 10, weight: .heavy))
+                                    .tracking(1.7)
+                                    .foregroundStyle(AppTheme.accent)
+
+                                Text("Ative uma skin com backup e restauração protegidos.")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.62))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .padding(.horizontal, 2)
+                        }
+
+                        if isLoading {
+                            ProgressView("Carregando skins…")
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 24)
+                                .discordGlass(radius: 20, opacity: 0.12)
+                        } else {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("SKINS")
+                                    .font(.system(size: 10, weight: .heavy))
+                                    .tracking(1.6)
+                                    .foregroundStyle(.white.opacity(0.55))
+                                    .padding(.horizontal, 3)
+
+                                ForEach(catalog) { item in
+                                    PatchCatalogActivationRow(
+                                        item: item,
+                                        activeIDs: $activeIDs,
+                                        workingIDs: $workingIDs,
+                                        isBlockedByVariant: false
+                                    )
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 7)
+                                    .discordGlass(radius: 19, opacity: 0.13, tint: AppTheme.accent)
+                                }
+
+                                ForEach(unavailableItems) { item in
+                                    PatchCatalogUnavailableRow(item: item)
+                                }
+
+                                Text("Ao ligar, a skin é aplicada e um backup é criado. Ao desligar, o app pede confirmação e restaura o backup.")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.50))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.horizontal, 3)
+                                    .padding(.top, 2)
+                            }
+                        }
+                    }
+                    .frame(width: contentWidth, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 10)
+                    .padding(.bottom, 22)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .background(AppTheme.pageBackground)
+            .animation(
+                reduceMotion ? nil : .easeInOut(duration: 0.22),
+                value: activeIDs
+            )
+            .tint(AppTheme.accent)
+            .navigationTitle("Skin")
+            .navigationBarTitleDisplayMode(.inline)
+            .task { await loadCatalog() }
+        }
+    }
+
+    @MainActor
+    private func loadCatalog() async {
+        isLoading = true
+        let result = await Task.detached(priority: .userInitiated) {
+            let report = PatchCatalogService.loadSkins()
+            let active = Set(report.items.compactMap { item in
+                DevicePatchService.latestReceipt(projectID: item.id) == nil ? nil : item.id
+            })
+            return (report, active)
+        }.value
+        catalog = result.0.items
+        unavailableItems = result.0.unavailableItems
+        activeIDs = result.1
+        isLoading = false
     }
 }
 
@@ -175,10 +354,10 @@ private struct PatchFunctionsCatalogScreen: View {
     private var antennaVariantsEnabled = false
 
     @State private var catalog: [PatchCatalogItem] = []
+    @State private var unavailableItems: [PatchCatalogUnavailableItem] = []
     @State private var activeIDs: Set<UUID> = []
     @State private var workingIDs: Set<UUID> = []
     @State private var isLoading = true
-    @State private var loadError: String?
     @State private var showAntennaBlockedAlert = false
     @State private var activeHSNames: [String] = []
 
@@ -188,92 +367,104 @@ private struct PatchFunctionsCatalogScreen: View {
         }
     }
 
+    private var visibleUnavailableItems: [PatchCatalogUnavailableItem] {
+        unavailableItems.filter { item in
+            item.antennaMode == nil || item.antennaMode == antennaVariantsEnabled
+        }
+    }
+
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    VStack(alignment: .leading, spacing: 12) {
-                        RoomBannerArtwork()
+            GeometryReader { geometry in
+                let contentWidth = min(max(geometry.size.width - 32, 0), 540)
+                let bannerHeight = min(max(contentWidth / 1.82, 132), 194)
 
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("CATÁLOGO DE FUNÇÕES")
-                                .font(.system(size: 10, weight: .heavy))
-                                .tracking(1.7)
-                                .foregroundStyle(AppTheme.accent)
-
-                            Text("Ative uma função com backup e restauração protegidos.")
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.62))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(.horizontal, 2)
-                    }
-                    .padding(.vertical, 4)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 10, trailing: 16))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                }
-
-                Section {
-                    Toggle(isOn: Binding(
-                        get: { antennaVariantsEnabled },
-                        set: setAntennaMode
-                    )) {
-                        Label(
-                            "Antena",
-                            systemImage: "antenna.radiowaves.left.and.right"
-                        )
-                    }
-                    .tint(AppTheme.accent)
-                    .disabled(isLoading || catalog.isEmpty)
-                } footer: {
-                    Text(antennaVariantsEnabled
-                         ? "Mostrando HS Peito + Antena e HS Pescoço + Antena."
-                         : "Mostrando HS Peito e HS Pescoço. Ative para usar as variantes com Antena.")
-                }
-
-                if isLoading {
-                    Section {
-                        ProgressView("Carregando patches…")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 18)
-                    }
-                } else if let loadError {
-                    Section {
+                ScrollView(showsIndicators: false) {
+                    LazyVStack(alignment: .leading, spacing: 14) {
                         VStack(alignment: .leading, spacing: 12) {
-                            Label("Catálogo indisponível", systemImage: "exclamationmark.triangle")
-                                .font(.headline)
-                            Text(loadError)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            Button("Tentar novamente") {
-                                Task { await loadCatalog() }
+                            RoomBannerArtwork(height: bannerHeight, radius: 24)
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("CATÁLOGO DE FUNÇÕES")
+                                    .font(.system(size: 10, weight: .heavy))
+                                    .tracking(1.7)
+                                    .foregroundStyle(AppTheme.accent)
+
+                                Text("Ative uma função com backup e restauração protegidos.")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.62))
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(AppTheme.accent)
+                            .padding(.horizontal, 2)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 8)
-                    }
-                } else {
-                    Section {
-                        ForEach(visibleItems) { item in
-                            PatchCatalogActivationRow(
-                                item: item,
-                                activeIDs: $activeIDs,
-                                workingIDs: $workingIDs,
-                                isBlockedByVariant: isBlockedByVariant(item)
-                            )
+
+                        Toggle(isOn: Binding(
+                            get: { antennaVariantsEnabled },
+                            set: setAntennaMode
+                        )) {
+                            Label("Antena", systemImage: "antenna.radiowaves.left.and.right")
+                                .font(.subheadline.weight(.semibold))
                         }
-                    } header: {
-                        Text("Patches")
-                    } footer: {
-                        Text("Ao ligar, o patch é aplicado e um backup é criado. Ao desligar, o app pede confirmação e restaura o backup.")
+                        .tint(AppTheme.accent)
+                        .disabled(isLoading || (catalog.isEmpty && unavailableItems.isEmpty))
+                        .padding(.horizontal, 15)
+                        .padding(.vertical, 11)
+                        .discordGlass(radius: 19, opacity: 0.14, tint: AppTheme.accent)
+
+                        Text(antennaVariantsEnabled
+                             ? "Exibindo HS Alto + Antena no lugar de HS Alto."
+                             : "Exibindo HS Alto. Ative Antena para usar a variante correspondente.")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.52))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 3)
+                            .padding(.top, -8)
+
+                        if isLoading {
+                            ProgressView("Carregando patches…")
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 24)
+                                .discordGlass(radius: 20, opacity: 0.12)
+                        } else {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("PATCHES")
+                                    .font(.system(size: 10, weight: .heavy))
+                                    .tracking(1.6)
+                                    .foregroundStyle(.white.opacity(0.55))
+                                    .padding(.horizontal, 3)
+
+                                ForEach(visibleItems) { item in
+                                    PatchCatalogActivationRow(
+                                        item: item,
+                                        activeIDs: $activeIDs,
+                                        workingIDs: $workingIDs,
+                                        isBlockedByVariant: isBlockedByVariant(item)
+                                    )
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 7)
+                                    .discordGlass(radius: 19, opacity: 0.13, tint: AppTheme.accent)
+                                }
+
+                                ForEach(visibleUnavailableItems) { item in
+                                    PatchCatalogUnavailableRow(item: item)
+                                }
+
+                                Text("Ao ligar, o patch é aplicado e um backup é criado. Ao desligar, o app pede confirmação e restaura o backup.")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.50))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.horizontal, 3)
+                                    .padding(.top, 2)
+                            }
+                        }
                     }
+                    .frame(width: contentWidth, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 10)
+                    .padding(.bottom, 22)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
             .background(AppTheme.pageBackground)
             .animation(
                 reduceMotion ? nil : .easeInOut(duration: 0.22),
@@ -294,23 +485,17 @@ private struct PatchFunctionsCatalogScreen: View {
     @MainActor
     private func loadCatalog() async {
         isLoading = true
-        loadError = nil
-        do {
-            let (loaded, restoredActiveIDs) = try await Task.detached(priority: .userInitiated) {
-                let items = try PatchCatalogService.load()
-                let active = Set(items.compactMap { item in
-                    DevicePatchService.latestReceipt(projectID: item.id) == nil ? nil : item.id
-                })
-                return (items, active)
-            }.value
-            catalog = loaded
-            activeIDs = restoredActiveIDs
-            isLoading = false
-        } catch {
-            loadError = (error as? PatchCatalogLoadingFailure)?.userMessage
-                ?? "O catálogo incluído no app não pôde ser carregado. Tente novamente."
-            isLoading = false
-        }
+        let result = await Task.detached(priority: .userInitiated) {
+            let report = PatchCatalogService.load()
+            let active = Set(report.items.compactMap { item in
+                DevicePatchService.latestReceipt(projectID: item.id) == nil ? nil : item.id
+            })
+            return (report, active)
+        }.value
+        catalog = result.0.items
+        unavailableItems = result.0.unavailableItems
+        activeIDs = result.1
+        isLoading = false
     }
 
     private func setAntennaMode(_ enabled: Bool) {
@@ -334,6 +519,41 @@ private struct PatchFunctionsCatalogScreen: View {
                 && other.exclusiveSlot == slot
                 && (activeIDs.contains(other.id) || workingIDs.contains(other.id))
         }
+    }
+}
+
+private struct PatchCatalogUnavailableRow: View {
+    let item: PatchCatalogUnavailableItem
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: item.symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.48))
+                .frame(width: 40, height: 40)
+                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.displayName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.78))
+                Text(item.message)
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.50))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 8)
+
+            Image(systemName: "exclamationmark.circle")
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(AppTheme.accent.opacity(0.78))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .discordGlass(radius: 19, opacity: 0.10)
+        .accessibilityElement(children: .combine)
     }
 }
 

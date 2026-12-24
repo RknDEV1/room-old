@@ -3,13 +3,6 @@ import CryptoKit
 import Foundation
 
 private let packageMagic = Data("3105PATCH\0".utf8)
-private let expectedFiles = [
-    "hs-peito.3105",
-    "hs-pescoco.3105",
-    "bala-magica.3105",
-    "hs-peito-antena.3105",
-    "hs-pescoco-antena.3105"
-]
 
 private struct Envelope: Decodable {
     let schemaVersion: Int
@@ -112,8 +105,14 @@ private func prepareCatalog() throws {
     guard let password = ProcessInfo.processInfo.environment["ROOM_PATCH_PASSWORD"],
           !password.isEmpty,
           let sourcePath = ProcessInfo.processInfo.environment["ROOM_PATCH_SOURCE_DIR"],
-          let outputPath = ProcessInfo.processInfo.environment["ROOM_PATCH_OUTPUT_DIR"] else {
+          let outputPath = ProcessInfo.processInfo.environment["ROOM_PATCH_OUTPUT_DIR"],
+          let expectedFilesRaw = ProcessInfo.processInfo.environment["ROOM_PATCH_CATALOG_FILES"] else {
         throw PreparationError.missingEnvironment
+    }
+    let expectedFiles = expectedFilesRaw.split(separator: "\n").map(String.init)
+    guard !expectedFiles.isEmpty,
+          Set(expectedFiles).count == expectedFiles.count else {
+        throw PreparationError.invalidPackage
     }
 
     let sourceDirectory = URL(fileURLWithPath: sourcePath, isDirectory: true)
@@ -128,19 +127,22 @@ private func prepareCatalog() throws {
 
     for filename in expectedFiles {
         let sourceURL = sourceDirectory.appendingPathComponent(filename)
-        let packageData = try Data(contentsOf: sourceURL, options: .mappedIfSafe)
-        guard packageData.count > packageMagic.count,
-              packageData.prefix(packageMagic.count) == packageMagic else {
-            throw PreparationError.invalidPackage
-        }
-
-        let envelopeData = Data(packageData.dropFirst(packageMagic.count))
-        let envelope = try decoder.decode(Envelope.self, from: envelopeData)
-        let key = try contentKey(for: envelope, password: password)
-        keyManifest[filename] = key
-
         let outputURL = outputDirectory.appendingPathComponent(filename)
-        try packageData.write(to: outputURL, options: .atomic)
+        do {
+            let packageData = try Data(contentsOf: sourceURL, options: .mappedIfSafe)
+            guard packageData.count > packageMagic.count,
+                  packageData.prefix(packageMagic.count) == packageMagic else {
+                throw PreparationError.invalidPackage
+            }
+
+            let envelopeData = Data(packageData.dropFirst(packageMagic.count))
+            let envelope = try decoder.decode(Envelope.self, from: envelopeData)
+            let key = try contentKey(for: envelope, password: password)
+            try packageData.write(to: outputURL, options: .atomic)
+            keyManifest[filename] = key
+        } catch {
+            try? FileManager.default.removeItem(at: outputURL)
+        }
     }
 
     let manifestData = try PropertyListSerialization.data(
@@ -156,7 +158,6 @@ private func prepareCatalog() throws {
 
 do {
     try prepareCatalog()
-    print("Prepared the five official patch catalog resources.")
 } catch {
     fputs(
         "Patch catalog preparation failed. Check the Codemagic Secret and shared package format.\n",

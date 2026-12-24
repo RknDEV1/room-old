@@ -565,11 +565,8 @@ private struct LegacyPatchFunctionsCatalogView: View {
     private var antennaVariantsEnabled = false
     @State private var showImporter = false
 
-    private let standardAntennaNames: Set<String> = ["hspeito", "hsantena"]
-    private let combinedAntennaNames: Set<String> = [
-        "hspeitoantena",
-        "hspescocoantena"
-    ]
+    private let standardAntennaNames: Set<String> = ["hsalto"]
+    private let combinedAntennaNames: Set<String> = ["hsaltoantena"]
 
     private var visibleItems: [PatchLibraryItem] {
         let namesToHide = antennaVariantsEnabled
@@ -590,8 +587,8 @@ private struct LegacyPatchFunctionsCatalogView: View {
                     .tint(AppTheme.accent)
                 } footer: {
                     Text(antennaVariantsEnabled
-                        ? "Mostrando HS Peito + Antena e HS Pescoço + Antena no lugar das opções padrão."
-                        : "Ative para mostrar as versões HS Peito + Antena e HS Pescoço + Antena.")
+                        ? "Mostrando HS Alto + Antena no lugar de HS Alto."
+                        : "Ative para mostrar HS Alto + Antena no lugar de HS Alto.")
                 }
 
                 if store.isBusy && store.items.isEmpty {

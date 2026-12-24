@@ -79,7 +79,8 @@
 		3105A211 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3105A031; };
 		3105M100 /* Banners in Resources */ = {isa = PBXBuildFile; fileRef = 3105M110; };
 		3105M101 /* PatchCatalog in Resources */ = {isa = PBXBuildFile; fileRef = 3105M111; };
-/* End PBXBuildFile section */
+		3105M102 /* SkinCatalog in Resources */ = {isa = PBXBuildFile; fileRef = 3105M112; };
+	/* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		3105A010 /* 3105.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "3105.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -172,7 +173,8 @@
 		3105B123 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		3105M110 /* Banners */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Banners; sourceTree = "<group>"; };
 		3105M111 /* PatchCatalog */ = {isa = PBXFileReference; lastKnownFileType = folder; path = PatchCatalog; sourceTree = "<group>"; };
-/* End PBXFileReference section */
+		3105M112 /* SkinCatalog */ = {isa = PBXFileReference; lastKnownFileType = folder; path = SkinCatalog; sourceTree = "<group>"; };
+	/* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		3105A300 /* Frameworks */ = {
@@ -208,6 +210,7 @@
 					3105A031 /* Assets.xcassets */,
 					3105M110 /* Banners */,
 					3105M111 /* PatchCatalog */,
+					3105M112 /* SkinCatalog */,
 			);
 			path = ThreeOneOSFive;
 			sourceTree = "<group>";
@@ -386,6 +389,7 @@
 					3105A228,
 					3105M100,
 					3105M101,
+					3105M102,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

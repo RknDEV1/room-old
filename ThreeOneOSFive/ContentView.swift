@@ -4,7 +4,7 @@ import UIKit
 
 private enum RoomMainTab: Int, CaseIterable, Identifiable {
     case functions
-    case matches
+    case skin
     case info
 
     var id: Int { rawValue }
@@ -12,7 +12,7 @@ private enum RoomMainTab: Int, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .functions: return "Funções"
-        case .matches: return "Partidas"
+        case .skin: return "Skin"
         case .info: return "Info"
         }
     }
@@ -20,7 +20,7 @@ private enum RoomMainTab: Int, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .functions: return "square.grid.2x2.fill"
-        case .matches: return "gamecontroller.fill"
+        case .skin: return "tshirt.fill"
         case .info: return "person.crop.circle.fill"
         }
     }
@@ -61,8 +61,8 @@ struct ContentView: View {
                         switch selectedTab {
                         case .functions:
                             RoomFunctionsScreen()
-                        case .matches:
-                            RoomMatchesScreen()
+                        case .skin:
+                            RoomSkinScreen()
                         case .info:
                             RoomInfoScreen(onOpenLogs: { showLogs = true })
                         }
@@ -204,15 +204,6 @@ struct ContentView: View {
 }
 
 
-// MARK: - Catálogo oficial
-
-private struct RoomCatalogItem: Identifiable {
-    let id: String
-    let name: String
-    let description: String
-    let symbol: String
-}
-
 // MARK: - Funções
 
 private struct RoomFunctionsScreen: View {
@@ -221,136 +212,11 @@ private struct RoomFunctionsScreen: View {
     }
 }
 
-// MARK: - Partidas
+// MARK: - Skin
 
-private struct RoomMatchesScreen: View {
-    // Os itens oficiais serão adicionados futuramente a partir do ZIP fornecido.
-    private let items: [RoomCatalogItem] = []
-
+private struct RoomSkinScreen: View {
     var body: some View {
-        RoomCatalogScreen(
-            title: "Partidas",
-            subtitle: "Ferramentas para suas partidas",
-            category: "Partidas",
-            symbol: "gamecontroller.fill",
-            items: items
-        )
-    }
-}
-
-// MARK: - Tela compartilhada do catálogo
-
-private struct RoomCatalogScreen: View {
-    let title: String
-    let subtitle: String
-    let category: String
-    let symbol: String
-    let items: [RoomCatalogItem]
-
-    var body: some View {
-        GeometryReader { geometry in
-            let contentWidth = min(max(geometry.size.width - 34, 0), 520)
-            let bannerHeight = min(max(contentWidth / 1.9, 150), 210)
-
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 16) {
-                    RoomBannerArtwork(height: bannerHeight, radius: 28)
-
-                    HStack(alignment: .bottom, spacing: 14) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(title.uppercased())
-                                .font(.system(size: 27, weight: .heavy, design: .rounded))
-                                .tracking(0.5)
-                                .foregroundStyle(.white)
-
-                            Text(subtitle)
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.58))
-                        }
-
-                        Spacer(minLength: 8)
-
-                        Image(systemName: symbol)
-                            .font(.system(size: 18, weight: .semibold))
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(AppTheme.accent)
-                            .frame(width: 46, height: 46)
-                            .background(.white.opacity(0.075), in: Circle())
-                            .overlay {
-                                Circle().strokeBorder(.white.opacity(0.20), lineWidth: 0.8)
-                            }
-                    }
-
-                    if items.isEmpty {
-                        RoomCatalogEmptyState(category: category)
-                    } else {
-                        ForEach(items) { item in
-                            RoomPlaceholderCard(
-                                symbol: item.symbol,
-                                title: item.name,
-                                subtitle: item.description
-                            )
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(width: contentWidth)
-                .padding(.top, 12)
-                .padding(.bottom, 24)
-                .frame(maxWidth: .infinity)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-// MARK: - Estado vazio do catálogo
-
-private struct RoomCatalogEmptyState: View {
-    let category: String
-
-    var body: some View {
-        VStack(spacing: 15) {
-            ZStack {
-                Circle()
-                    .fill(AppTheme.accent.opacity(0.14))
-                    .frame(width: 66, height: 66)
-
-                Circle()
-                    .strokeBorder(AppTheme.accent.opacity(0.30), lineWidth: 1)
-                    .frame(width: 66, height: 66)
-
-                Image(systemName: "square.stack.3d.up")
-                    .font(.system(size: 25, weight: .medium))
-                    .foregroundStyle(AppTheme.accent)
-            }
-
-            Text("CATÁLOGO OFICIAL")
-                .font(.system(size: 9, weight: .heavy))
-                .tracking(2)
-                .foregroundStyle(.white.opacity(0.58))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Capsule().fill(.white.opacity(0.07)))
-
-            VStack(spacing: 6) {
-                Text("Estamos preparando tudo")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white)
-
-                Text("O catálogo de \(category) será disponibilizado em uma futura atualização.")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.52))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .lineSpacing(3)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 27)
-        .padding(.horizontal, 22)
-        .discordGlass(radius: 22, opacity: 0.15, tint: AppTheme.accent)
+        SkinPatchCatalogView()
     }
 }
 
@@ -657,39 +523,7 @@ private struct RoomBannerPickerScreen: View {
     }
 }
 
-// MARK: - Shared visual components
-
-private struct RoomPlaceholderCard: View {
-    let symbol: String
-    let title: String
-    let subtitle: String
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: symbol)
-                .font(.system(size: 19, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(width: 44, height: 44)
-                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 13))
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
-
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.52))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(15)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .discordGlass(radius: 18)
-    }
-}
+// MARK: - Info visual components
 
 private struct RoomInfoRow: View {
     let symbol: String
