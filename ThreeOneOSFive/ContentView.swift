@@ -386,7 +386,7 @@ private struct RoomInfoScreen: View {
 
                 DiscordSectionEyebrow(title: "GIF do banner")
 
-                Text("Escolha qual dos cinco GIFs aparece no banner da tela inicial.")
+                Text("Escolha qual dos dois GIFs aparece no banner da tela inicial.")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.white.opacity(0.55))
                     .fixedSize(horizontal: false, vertical: true)
@@ -459,7 +459,7 @@ private struct RoomBannerPickerScreen: View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Escolha um dos cinco GIFs enviados para o banner.")
+                    Text("Escolha um dos dois GIFs enviados para o banner.")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.white.opacity(0.62))
                         .padding(.bottom, 4)

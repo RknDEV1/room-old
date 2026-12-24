@@ -213,7 +213,7 @@ struct AppLogo: View {
 enum AppBannerSelection {
     static let storageKey = "appearance.selectedBannerIndex"
     static let defaultIndex = 0
-    static let resourceNames = (1...5).map { String(format: "banner_%02d", $0) }
+    static let resourceNames = (1...2).map { String(format: "banner_%02d", $0) }
 
     static func normalizedIndex(_ index: Int) -> Int {
         let count = resourceNames.count
@@ -233,13 +233,14 @@ struct RoomBannerArtwork: View {
     var width: CGFloat? = nil
     var height: CGFloat? = nil
     var radius: CGFloat = 26
+    var resourceName: String? = nil
 
     private var artwork: some View {
         ZStack {
             Color.black.opacity(0.24)
 
             AnimatedGIFView(
-                resourceName: AppBannerSelection.resourceName(at: selectedBannerIndex),
+                resourceName: resourceName ?? AppBannerSelection.resourceName(at: selectedBannerIndex),
                 maximumPixelSize: 960,
                 contentMode: .scaleAspectFit
             )

@@ -239,37 +239,18 @@ struct SkinPatchCatalogView: View {
     }
 }
 
-private struct RoomCatalogHero: View {
-    let eyebrow: String
-    let title: String
-    let subtitle: String
+private struct RoomCatalogBanner: View {
+    let resourceName: String
     let bannerWidth: CGFloat
     let bannerHeight: CGFloat
 
     var body: some View {
-        VStack(spacing: 13) {
-            RoomBannerArtwork(width: bannerWidth, height: bannerHeight, radius: 20)
-
-            VStack(spacing: 5) {
-                Text(eyebrow.uppercased())
-                    .font(.system(size: 9, weight: .heavy))
-                    .tracking(1.8)
-                    .foregroundStyle(AppTheme.accent)
-
-                Text(title)
-                    .font(.system(size: 19, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-
-                Text(subtitle)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.62))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .frame(maxWidth: .infinity)
+        RoomBannerArtwork(
+            width: bannerWidth,
+            height: bannerHeight,
+            radius: 20,
+            resourceName: resourceName
+        )
     }
 }
 
@@ -316,10 +297,8 @@ private struct SkinPatchCatalogScreen: View {
 
                 ScrollView(showsIndicators: false) {
                     LazyVStack(alignment: .center, spacing: 16) {
-                        RoomCatalogHero(
-                            eyebrow: "COLEÇÃO ROOM",
-                            title: "Seu visual, seu estilo.",
-                            subtitle: "Skins com backup e restauração.",
+                        RoomCatalogBanner(
+                            resourceName: "banner_02",
                             bannerWidth: contentWidth,
                             bannerHeight: bannerHeight
                         )
@@ -399,27 +378,18 @@ private struct SkinPatchCatalogScreen: View {
 private struct PatchFunctionsCatalogScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appLanguage) private var language
-    @AppStorage("room.functions.antenna-variants")
-    private var antennaVariantsEnabled = false
 
     @State private var catalog: [PatchCatalogItem] = []
     @State private var unavailableItems: [PatchCatalogUnavailableItem] = []
     @State private var activeIDs: Set<UUID> = []
     @State private var workingIDs: Set<UUID> = []
     @State private var isLoading = true
-    @State private var showAntennaBlockedAlert = false
-    @State private var activeHSNames: [String] = []
-
     private var visibleItems: [PatchCatalogItem] {
-        catalog.filter { item in
-            item.antennaMode == nil || item.antennaMode == antennaVariantsEnabled
-        }
+        catalog
     }
 
     private var visibleUnavailableItems: [PatchCatalogUnavailableItem] {
-        unavailableItems.filter { item in
-            item.antennaMode == nil || item.antennaMode == antennaVariantsEnabled
-        }
+        unavailableItems
     }
 
     var body: some View {
@@ -430,37 +400,11 @@ private struct PatchFunctionsCatalogScreen: View {
 
                 ScrollView(showsIndicators: false) {
                     LazyVStack(alignment: .center, spacing: 16) {
-                        RoomCatalogHero(
-                            eyebrow: "LOADOUT ROOM",
-                            title: "Monte seu setup.",
-                            subtitle: "Funções com backup e restauração.",
+                        RoomCatalogBanner(
+                            resourceName: "banner_01",
                             bannerWidth: contentWidth,
                             bannerHeight: bannerHeight
                         )
-
-                        Toggle(isOn: Binding(
-                            get: { antennaVariantsEnabled },
-                            set: setAntennaMode
-                        )) {
-                            Label("Antena", systemImage: "antenna.radiowaves.left.and.right")
-                                .font(.subheadline.weight(.semibold))
-                        }
-                        .tint(AppTheme.accent)
-                        .disabled(isLoading || (catalog.isEmpty && unavailableItems.isEmpty))
-                        .padding(.horizontal, 15)
-                        .padding(.vertical, 11)
-                        .discordGlass(radius: 19, opacity: 0.14, tint: AppTheme.accent)
-
-                        Text(antennaVariantsEnabled
-                             ? "Exibindo HS Alto + Antena no lugar de HS Alto."
-                             : "Exibindo HS Alto. Ative Antena para usar a variante correspondente.")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.52))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
-                            .padding(.horizontal, 3)
-                            .padding(.top, -8)
 
                         if isLoading {
                             ProgressView("Carregando patches…")
@@ -508,17 +452,12 @@ private struct PatchFunctionsCatalogScreen: View {
             .background(AppTheme.pageBackground)
             .animation(
                 reduceMotion ? nil : .easeInOut(duration: 0.22),
-                value: antennaVariantsEnabled
+                value: activeIDs
             )
             .tint(AppTheme.accent)
             .navigationTitle("Funções")
             .navigationBarTitleDisplayMode(.inline)
             .task { await loadCatalog() }
-            .alert("Desative os patches HS primeiro", isPresented: $showAntennaBlockedAlert) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("Para trocar o modo Antena sem deixar um patch ativo oculto, desligue: \(activeHSNames.joined(separator: ", ")).")
-            }
         }
     }
 
@@ -536,20 +475,6 @@ private struct PatchFunctionsCatalogScreen: View {
         unavailableItems = result.0.unavailableItems
         activeIDs = result.1
         isLoading = false
-    }
-
-    private func setAntennaMode(_ enabled: Bool) {
-        guard enabled != antennaVariantsEnabled else { return }
-        let activePatches = catalog.filter {
-            $0.exclusiveSlot != nil
-                && (activeIDs.contains($0.id) || workingIDs.contains($0.id))
-        }
-        guard activePatches.isEmpty else {
-            activeHSNames = activePatches.map(\.displayName)
-            showAntennaBlockedAlert = true
-            return
-        }
-        antennaVariantsEnabled = enabled
     }
 
     private func isBlockedByVariant(_ item: PatchCatalogItem) -> Bool {
