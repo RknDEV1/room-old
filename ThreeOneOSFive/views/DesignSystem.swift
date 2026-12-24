@@ -235,11 +235,14 @@ struct RoomBannerArtwork: View {
 
     private var artwork: some View {
         ZStack {
+            Color.black.opacity(0.24)
+
             AnimatedGIFView(
                 resourceName: AppBannerSelection.resourceName(at: selectedBannerIndex),
                 maximumPixelSize: 960,
-                contentMode: .scaleAspectFill
+                contentMode: .scaleAspectFit
             )
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
             LinearGradient(
                 colors: [.clear, .black.opacity(0.38)],

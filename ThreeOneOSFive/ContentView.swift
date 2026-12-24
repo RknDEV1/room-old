@@ -19,7 +19,7 @@ private enum RoomMainTab: Int, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .functions: return "square.grid.2x2.fill"
+        case .functions: return "scope"
         case .skin: return "tshirt.fill"
         case .info: return "person.crop.circle.fill"
         }
